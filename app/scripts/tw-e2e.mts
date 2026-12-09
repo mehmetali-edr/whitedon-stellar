@@ -12,7 +12,8 @@ const cfg = JSON.parse(fs.readFileSync("lib/stellar-config.json", "utf8"));
 const secrets = JSON.parse(fs.readFileSync("../.keys/stellar-secrets.json", "utf8"));
 const kp = (n: string) => Keypair.fromSecret(secrets[n]);
 const C = Number(process.argv[2] ?? 5);
-const contractId = cfg.campaignEscrows[C];
+// the escrow the app uses for this campaign (the store may point it at a fresh one, see demo-reset)
+const contractId: string = (await (await fetch(APP + "/api/campaigns")).json()).campaigns.find((c: { id: number }) => c.id === C)?.contractId;
 if (!contractId) throw new Error("No escrow for campaign " + C + " (run tw-setup first)");
 const expert = (k: string, id: string) => `https://stellar.expert/explorer/testnet/${k}/${id}`;
 

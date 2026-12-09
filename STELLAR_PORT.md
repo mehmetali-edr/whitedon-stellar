@@ -139,3 +139,15 @@ admin, donor, signer1, signer2, auditor, resolver, org. Public addresses: `app/l
     map, cleared log, evidence and parcels).
   - The live escrow e2e on campaign 5 passed on whitedon-stellar.vercel.app: fund, invoice and
     photo, deliver, approve, release, then the flagged second invoice was disputed and resolved.
+- **Review gaps closed (Dec 9, night).**
+  - **Organization verification.** The charity signs its application and a separate `verifier`
+    testnet wallet signs the approval (both are memo-hash txs). Unverified campaigns take no
+    donations and are left out of the zakat split.
+  - **Charity panel `/org`.** Shows escrows, milestones, invoices with flags, zakat/sadaqah, goods,
+    and a CSV export.
+  - **`/track/<tx>`.** A timeline from a donation tx to the suppliers it paid.
+  - **Zakat page.** The three madhhab rules are side by side, and the niyyah step stands out. The
+    contract has Hanafi, Shafi'i and Hanbali; the README no longer claims Maliki.
+  - **SEP-7 phone giving.** A QR leads to `/give/<campaign>`, which hands the wallet a
+    `web+stellar:tx` request with a callback. The callback accepts only the transaction it built.
+    The live test (`scripts/sep7-e2e.mts`) passed on whitedon-stellar.vercel.app.

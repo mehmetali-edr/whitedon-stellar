@@ -42,7 +42,7 @@ export default function TrackPage({ params }: { params: Promise<{ tx: string }> 
         <div key={p.contractId} className="card pad grid" style={{ gap: 12, marginBottom: 16 }}>
           <div className="row between wrap" style={{ gap: 8 }}>
             <h2 style={{ fontSize: 20 }}><Link className="x" href={`/campaign/${p.slug}`}>{p.title}</Link></h2>
-            <span className="note">{p.kind} ${p.amount.toFixed(2)}{p.share > 0 ? ` · ${(p.share * 100).toFixed(p.share < 0.01 ? 2 : 1)}% of everything given to this escrow` : ""}</span>
+            <span className="note">{p.kind} ${p.amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{p.share > 0 ? ` · ${(p.share * 100).toFixed(p.share < 0.01 ? 2 : 1)}% of everything given to this escrow` : ""}</span>
           </div>
           <ol className="track">
             {p.steps.map((s, i) => (

@@ -23,6 +23,7 @@ export type Track = {
   parts: { campaign: number; title: string; slug: string; contractId: string; amount: number; kind: string; share: number; steps: Step[] }[];
 };
 
+const usd = (n: number) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const supplierName = (addr: string) => SUPPLIERS.find((s) => s.key === addr)?.name ?? addr.slice(0, 4) + "…" + addr.slice(-4);
 const ROLE_NAME: Record<string, string> = {
   [ROLES.serviceProvider]: "the charity",
@@ -47,11 +48,11 @@ export async function track(tx: string): Promise<Track | null> {
     const clog = log.filter((l) => l.contractId === contractId);
     const kind = f.reason === "zakat" ? "Zakat" : f.reason === "sadaqah" ? "Sadaqah" : "Gift";
     const steps: Step[] = [
-      { kind: "donation", title: `${kind} of $${(f.amount ?? 0).toFixed(2)} sent from your wallet`, who: f.actor, tx: f.tx, at: f.at, tone: "ok" },
+      { kind: "donation", title: `${kind} of ${usd(f.amount ?? 0)} sent from your wallet`, who: f.actor, tx: f.tx, at: f.at, tone: "ok" },
       {
         kind: "escrow",
         title: "Held in the campaign's Trustless Work escrow",
-        detail: esc ? `Escrow balance now $${esc.balance.toFixed(2)} of $${esc.deposited.toFixed(2)} given; $${esc.released.toFixed(2)} paid to suppliers. Nobody can move it alone.` : "Escrow could not be read right now.",
+        detail: esc ? `Escrow balance now ${usd(esc.balance)} of ${usd(esc.deposited)} given; ${usd(esc.released)} paid to suppliers. Nobody can move it alone.` : "Escrow could not be read right now.",
         at: f.at,
       },
     ];
