@@ -50,3 +50,23 @@ admin, donor, signer1, signer2, auditor, resolver, org. Public addresses: `app/l
 - Plan: one multi-release escrow per demo campaign; approver = auditor, releaseSigner = signer,
   disputeResolver = resolver, platformFee 0; write endpoints return unsigned XDR, signed by the
   role's own wallet and sent to `/helper/send-transaction`. Viewer: https://viewer.trustlesswork.com
+
+## Phase 2 (started Dec 9)
+
+### Zakat wallet (`/zakat`), done
+- Stellar Wallets Kit 2.8 (Freighter, xBull, Albedo, Lobstr…): every signature in the visitor's own wallet.
+- `/api/stellar/faucet`: friendbot XLM, then (after the user signs the two trustlines) mints
+  100 TXAU + 1,000 TUSDC from the admin testnet key. `/api/stellar/wallet`: balances, hawl,
+  seconds left, receipts, Reflector gold price (60 s cache, labelled fallback price if the oracle fails).
+- Flow: connect → demo balance → gold value vs 85 g nisab (+ outside assets, - debts, "this
+  wallet only") → madhhab toggle (stored on chain) → start hawl (signature) → ring (fast mode
+  banner) → 2.5% → rule-based split suggestion (explained on screen, not AI) across
+  zakat-eligible campaigns + optional sadaqah → niyyah/vekalet checkbox → one signature
+  `pay_zakat` → receipt list.
+- Zakat eligibility: `zakatEligible()` in `lib/catalog.ts` (disaster + scholarship; mosque,
+  library, animals, trees = sadaqah only). Recipients: `campaignEscrows` in
+  `lib/stellar-config.json`, org account until the Trustless Work escrows exist.
+- E2E with a brand-new wallet (`npx tsx scripts/e2e-zakat.mts`, dev server on :3500): faucet,
+  trustlines, Shafi'i hawl, 120 s, pay 328.36 zakat + 5 sadaqah in 3 splits, receipt year 1. Passed.
+- Menu cut to: Home, Campaigns, Zakat wallet, My donations, Open ledger, Invoice review, Approvals.
+  (Faith section, badges, campaign agent, in-kind, depot, demo mode removed from the menu.)
