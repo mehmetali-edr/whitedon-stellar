@@ -1,126 +1,149 @@
 ![WhiteDon](docs/banner.png)
 
-# WhiteDon
+# WhiteDon on Stellar
 
-**Give once. See exactly where every dollar went.** Kindness deserves proof, not promises.
+**Give once and see where every dollar went.** WhiteDon is a donation and zakat wallet on the
+Stellar testnet. Donations wait in a [Trustless Work](https://trustlesswork.com) milestone escrow.
+A supplier is paid only after three things happen. The organisation uploads the invoice and a
+delivery photo. An independent approver signs. Then a **different** person signs the release.
+A Soroban zakat contract tracks each user's hawl (lunar year), works out the 2.5%, and pays it
+into campaign escrows with a single signature.
 
-WhiteDon is a donation platform on Solana where donors can follow every dollar to the invoice it paid. Donations wait in a vault owned by the program. Money only reaches a supplier through an invoice that an **AI Auditor** has reviewed and **independent signers** have approved. Any single signer can veto. Everything, from each receipt to each audit verdict and signature, is on chain and readable by anyone.
+> **Testnet only.** No real money is involved. Amounts are Circle testnet USDC, and gold is a
+> mock asset (TXAU). WhiteDon is **not a zakat collector** and gives **no fatwa**. The zakat
+> screen is an estimate for one wallet only. Every payment is made by the user from their own
+> wallet. Platform fee: 0%.
 
-**Live demo: [whitedon.vercel.app](https://whitedon.vercel.app)** (Solana devnet; set Phantom to devnet and use "Get 500 test dollars").
+Built for **Build Your Bridge** (Stellar / Rise In), December 2026. Commit `51ef253` is the
+earlier Solana version from before the hackathon. Everything after it was written during the
+hackathon (see [STELLAR_PORT.md](STELLAR_PORT.md)).
 
-Built for the Dev3pack Global Hackathon (Solana Foundation), November 2026. Runs on **Solana devnet**.
+## Golden path (what the demo shows)
 
-**Demo video: [youtube.com/watch?v=BFYgi0y2Py4](https://www.youtube.com/watch?v=BFYgi0y2Py4)** (narrated, under 3 minutes) walks through the whole site, and **Demo mode** on the site replays the full story as six real devnet transactions.
+1. **Funded wallet.** The user connects Freighter, xBull, Albedo or another wallet through
+   Stellar Wallets Kit. "Load demo balance" gives testnet XLM, 100 g of mock gold (TXAU) and
+   400 testnet USDC.
+2. **Gold vs nisab.** The gold price comes live from the **Reflector** FX oracle (XAU). The
+   screen compares net wealth with 85 g of gold. Net wealth is gold + cash + outside assets −
+   debts, for this wallet only.
+3. **Hawl ring.** The user picks a madhhab (Hanafi / Shafi'i / Maliki / Hanbali), which is
+   stored on chain, and starts the hawl with one signature. In fast demo mode the year lasts
+   120 seconds, and a banner says so.
+4. **2.5%.** When the hawl is complete and wealth is above nisab, the contract reports that
+   zakat is due.
+5. **Split card.** A rule-based suggestion (not AI) spreads the zakat over zakat-eligible
+   campaigns (disaster relief, scholarships). Sadaqah can go to any other campaign.
+6. **One signature.** The user confirms niyyah / vekalet. Then `pay_zakat` sends every split
+   in one transaction, straight into the campaign escrows.
+7. **Receipt + escrow milestone.** The contract stores a yearly receipt and emits events. The
+   app reads those events from Soroban RPC and shows each split as a deposit in its campaign.
+8. **The auditor flags an invoice.** The organisation uploads the invoice PDF and a delivery
+   photo. Their SHA-256 hashes are written to Stellar (memo hash).
+   - A rule-based auditor checks the price, supplier, tax number, milestone amount, receiver,
+     reused invoice numbers and dates.
+   - It **only flags, with reasons**. It holds no escrow role and cannot move or stop money.
+9. **Dispute resolved on chain.** The approver disputes the flagged milestone. The independent
+   resolver then decides on chain: pay the supplier, or refund the donors pro rata. When a
+   campaign closes, the resolver returns what is left to the donors.
 
-![Home](docs/screenshots/v2-home.jpg)
+## Roles (one multi-release escrow per campaign)
 
-## Why it matters
-
-After a disaster people give fast and then lose sight of the money. Reports arrive months later as PDFs, and an inflated invoice is caught only by luck. WhiteDon makes the spending side checkable, not just the giving side.
-
-## How the money moves
-
-1. **Donate.** A donor gives with Phantom. Test dollars (tUSD, 6 decimals) move into the campaign vault, a token account owned by the program. A `Donation` receipt account is written for every gift.
-2. **Invoice.** The organiser submits a supplier invoice. Its account address is derived from the invoice file hash, so the same invoice can never be submitted twice.
-3. **Audit.** The AI Auditor prices the invoice against fair-market ranges and writes a 0–100 risk score on chain with its own key. A risky invoice is **held**: it then needs **all 3** signers instead of 2 of 3. The Auditor key can never approve or move money.
-4. **Decide.** Signers (field coordinator, independent accountant, community representative) approve or veto. One veto ends the invoice and the money stays in the vault.
-5. **Pay.** When the rules are met, the program pays the supplier from the vault, in the same transaction as the last approval.
-6. **Trace.** Each donor sees which invoices their gift paid, who approved them, and what was stopped.
-
-![Veto stamp](docs/screenshots/v2-veto-stamp.jpg)
-
-## Features
-
-| Area | What it does |
-| --- | --- |
-| Campaigns | Six causes (disaster relief, library and education, mosque, animals, trees, scholarships); urgent disasters pinned to the top |
-| Donate | Phantom, one transaction, public receipt; balance and devnet checks before the wallet opens |
-| Invoice review | AI risk score and reasons, 2-of-3 approval, all-3 when held, single-signer veto |
-| Open ledger | Every donation and invoice, read straight from program accounts, with Solana Explorer links |
-| My donations | Each gift split over the invoices it paid, the approvers, and the vetoed share |
-| Badges | Soulbound badge per cause, claimed with your own donation receipt; grows Bronze → Silver → Gold |
-| Faith-based giving | Pick your tradition: Islam (zakat, 2.5%, eligible causes enforced on chain), Christianity (tithe, 10%), Judaism (tzedakah / ma'aser, 10%), Sikhism (dasvandh, 10%), Hinduism & Buddhism (dāna, voluntary). Each gift is labelled on chain |
-| Signer panel | Act as any of the three keyholders: queue and decision history |
-| Demo mode | A presenter stage: the whole story as six real devnet transactions, with a progress bar, step-by-step visuals and Explorer links |
-
-### Three AI agents
-
-| Agent | Role | Limits |
+| Trustless Work role | Who | Account |
 | --- | --- | --- |
-| **AI Auditor** | Scores each invoice against a fair-price table, checks the math, duplicates and vault balance; writes score and hold on chain | Cannot approve or move funds; a hold only raises the number of human signatures needed |
-| **Donation assistant** | Turns "I have $100 for kids and animals" into a split across campaigns; one wallet approval for all gifts | Suggests only; the donor edits and signs |
-| **Campaign agent** | Turns one sentence from an organiser into a campaign draft with a priced budget | A human reviews every field before it opens on chain |
+| Service provider | The charity: marks a delivery done and attaches the evidence | `org` |
+| Approver | Independent signer 1: approves the delivery or opens a dispute | `signer1` |
+| Release signer | Independent signer 2: releases the payment after approval | `signer2` |
+| Dispute resolver | Independent resolver: settles disputes and refunds what is left | `resolver` |
+| Platform | WhiteDon, fee 0% | `platform` |
+| Receiver (per milestone) | The supplier for that delivery | `supplier1..3` |
 
-On the live site the agents run on **Google Gemini** (`GEMINI_API_KEY`, structured JSON output). Claude is also supported through `ANTHROPIC_API_KEY`. Every agent has a deterministic rule engine underneath: any model error or timeout falls back to the rules, so the app keeps working without a key.
+No payment leaves an escrow unless two different people sign. The server never signs an escrow
+action for any role:
 
-| | |
+1. The server builds the unsigned transaction through the Trustless Work API.
+2. The role holder signs it in their own wallet.
+3. The server forwards the signed XDR.
+
+The server holds two testnet keys, and neither has an escrow role:
+
+- `org` anchors evidence hashes (a transaction with no operations of value, carrying a memo).
+- `admin` runs the demo faucet: it mints mock gold and buys testnet USDC on the testnet DEX.
+
+## Stellar tools used
+
+| Tool | Where |
 | --- | --- |
-| ![AI Auditor hold](docs/screenshots/v2-invoice-review.jpg) | ![Donation assistant](docs/screenshots/v2-assistant.jpg) |
-| ![Faith-based giving](docs/screenshots/v2-faith-giving.jpg) | ![Badges](docs/screenshots/v2-badges.jpg) |
-| ![My donations](docs/screenshots/v2-my-donations.jpg) | ![Signer panel](docs/screenshots/v2-signers.jpg) |
+| **Soroban** (soroban-sdk 30) | `contracts/zakat`: a hawl per user, madhhab rules, `zakat_due`, one-signature `pay_zakat` with splits, receipts and events. 6 unit tests. |
+| **Trustless Work** (testnet REST API v1) | `app/lib/tw.ts`: one multi-release escrow per campaign. Actions: fund, change milestone status (with evidence), approve, release, dispute, resolve, withdraw what is left. |
+| **Reflector** oracle | `app/lib/stellarServer.ts`: XAU price from the testnet FX oracle, cached for 60 s, with a labelled fallback. |
+| **Stellar Wallets Kit** | `app/lib/useStellarWallet.ts`: Freighter, xBull, Albedo, Lobstr and others. Every action is signed by the user. |
+| **Stellar Asset Contracts** | Soroban uses TXAU (mock gold) and Circle testnet USDC through their SACs. |
+| **Horizon / Soroban RPC / stellar-sdk 17** | Balances, transaction simulation, event reading, memo-hash evidence anchoring, and the testnet DEX swap for the demo faucet. |
+| **stellar-cli 30** | Build, deploy, tokens and smoke tests (`scripts/*.sh`). |
 
-![Demo mode](docs/screenshots/v2-demo-mode.jpg)
+## Deployed on testnet
 
-## On chain
+| What | ID |
+| --- | --- |
+| Zakat contract | [`CDXSB3E5…SUQOA`](https://stellar.expert/explorer/testnet/contract/CDXSB3E5H6JOVN6DB74U23BFQAIL6G7CKIGNF7UQ6KUD3OB5GI6SUQOA) |
+| Escrow · earthquake relief | [`CC2EPKD5…C4ITY`](https://stellar.expert/explorer/testnet/contract/CC2EPKD5RRYYSAGRPH234QQW5F5KN45UIDVL76PFI37K7QWWMXUC4ITY) |
+| Escrow · village library | [`CA5CL34O…IMXXZ`](https://stellar.expert/explorer/testnet/contract/CA5CL34OLGQRTAQSPYND6JMXYGXYLCWCATDJPMWCX3X7U2RO3XRIMXXZ) |
+| Escrow · mosque roof | [`CCQNBQOR…CWYWW`](https://stellar.expert/explorer/testnet/contract/CCQNBQORXQLULGO4I47TADI4DPZXKPPV5X6ZJP5XK5WANP3AU4RCWYWW) |
+| Escrow · animal shelter | [`CCP3OUGY…7TM2I`](https://stellar.expert/explorer/testnet/contract/CCP3OUGYGBG7UFPDIMNHVGVH2GHUBM7WS75UFMSPUQDOAU5O46Q7TM2I) |
+| Escrow · wildfire saplings | [`CCFKLHTG…NK67V`](https://stellar.expert/explorer/testnet/contract/CCFKLHTGZD5LS4BQYC7O3QROY6TNWXPJLJGKUMWF6N6VYTWX6HANK67V) |
+| Escrow · engineering scholarships | [`CACHY7UG…RGTSG`](https://stellar.expert/explorer/testnet/contract/CACHY7UGS2DEQET7TF6VHFHFM4LXYKJPQIADLGQYQ76LX7FFJTPRGTSG) |
+| TXAU (mock gold) SAC | `CD77XUVOVN4MODP6UWBQU2HLRVNZNLXPH26B3MYP5FLOSEV42R6UN3ZQ` |
+| Circle testnet USDC SAC | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
+| Reflector FX oracle (testnet) | `CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W` |
 
-- Program: [`Gu1yUXDiByD1bJc32mCkzHESejatt8qFYgDcfuU3RGdu`](https://explorer.solana.com/address/Gu1yUXDiByD1bJc32mCkzHESejatt8qFYgDcfuU3RGdu?cluster=devnet) (devnet)
-- Framework: Anchor 1.2, single file [`programs/whitedon/src/lib.rs`](programs/whitedon/src/lib.rs)
+The escrows can also be opened in the [Trustless Work Escrow Viewer](https://viewer.trustlesswork.com):
+choose testnet and paste the contract ID.
 
-| Instruction | Who | Rule |
-| --- | --- | --- |
-| `create_campaign` | organiser | 1–5 unique signers, threshold ≤ signers, AI Auditor key |
-| `donate(amount, kind)` | donor | `kind` 0 gift, 1 zakat, 2 tithe, 3 tzedakah, 4 dasvandh, 5 dāna; zakat only for disaster relief and scholarships |
-| `submit_invoice` | organiser | PDA seeded by invoice hash: no duplicates |
-| `audit(score, hold)` | AI Auditor key only | pending invoices only |
-| `approve` / `veto` | campaign signers | one veto ends it |
-| `execute` | anyone | audited, enough approvals (all if held), vault has the funds |
-| `claim_badge(category)` | donor | proof = own donation receipt to that cause; non-transferable |
+## The licensed-institution model
 
-Accounts: `Campaign`, `Donation`, `Invoice`, `Badge` (all PDAs). Tests: 9 passing on a local validator.
+WhiteDon is software. It is not a charity and not a zakat authority.
 
-**Why Solana:** fractions of a cent per transaction and sub-second finality let us record every receipt, audit verdict and signature, instead of a summary.
+- In production, each campaign is run by a licensed charity or foundation, which is the service
+  provider.
+- The approver, the release signer and the dispute resolver are people the charity cannot
+  replace on its own, for example an independent accountant, a community representative or a
+  scholar board.
+- WhiteDon provides only the escrow setup, the evidence log and the auditor's flags. It takes
+  no fee and never holds funds.
+- The zakat calculation is an estimate that the user confirms. Questions of fiqh belong with
+  the user's own scholar.
 
 ## Run it
 
-Requirements: Node 22+, and for the program: Rust, Solana CLI and Anchor 1.2 (we use WSL Ubuntu on Windows).
-
 ```bash
-# web app
 cd app
 npm install
-cp .env.example .env.local   # optional: private RPC, Gemini or Claude key
-npm run dev                  # http://localhost:3000
+cp .env.example .env.local     # add TRUSTLESS_WORK_API_KEY (testnet key from dapp.trustlesswork.com)
+npm run dev                    # http://localhost:3500
 ```
 
-Set Phantom to devnet (Settings → Developer Settings → Testnet Mode → Solana Devnet), connect, and use **Get 500 test dollars** on the wallet card.
+- **Keys.** Testnet keys are kept in the git-ignored `.keys/stellar-secrets.json`. The app
+  reads only `org` (evidence anchoring) and `admin` (demo faucet). The other role keys are used
+  only by the local test scripts, standing in for each person's wallet.
+- **Evidence.** Files are hashed, and the hashes are anchored on Stellar.
+  - The hashes go into a small store: `app/.data`, or Upstash Redis when
+    `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set.
+  - Pinning the files to IPFS is optional (`PINATA_JWT`).
+- **End-to-end checks.** Run these with the dev server on :3500.
+  - `npx tsx scripts/e2e-zakat.mts`: new wallet → faucet → hawl → `pay_zakat` into two escrows → deposits recorded.
+  - `npx tsx scripts/tw-e2e.mts 2`: fund → invoice + photo → deliver → approve (signer1) →
+    release (signer2) → second delivery → dispute → resolver refund → withdraw what is left.
+  - `npx tsx scripts/tw-setup.mts`: deploys the campaign escrows.
+- **Contract.** Run `cd contracts/zakat && cargo test`. Deploy with `bash scripts/deploy-zakat.sh`.
 
-```bash
-# program (inside WSL / Linux)
-bash scripts/build.sh                 # anchor build + keys sync
-bash scripts/test.sh --skip-build     # 9 tests on a local validator
-bash scripts/deploy.sh                # deploy or upgrade on devnet
-node scripts/seed-devnet.mjs          # demo mint, keys, 6 campaigns, gifts, invoices
-```
+## Honest limits
 
-`.keys/` (demo signer, auditor, donor and supplier keys) and `app/.env.local` are git-ignored and never committed. The three signer keys are held by the server **for the demo only**, so a judge can play each role; in production each signer holds their own key.
-
-## Project layout
-
-```
-programs/whitedon/src/lib.rs   Anchor program
-tests/whitedon.ts              program tests
-scripts/                       build, test, deploy, seed, checks
-app/app/                       Next.js pages and API routes
-app/lib/auditor.ts             AI Auditor (rules + Gemini / Claude)
-app/lib/assistant.ts           donation assistant
-app/lib/campaignAgent.ts       campaign agent
-app/lib/prices.json            fair-price reference used by the Auditor
-```
-
-## Limits and next steps
-
-Devnet only, with a test stablecoin. Next: USDC on mainnet, verified organiser onboarding, invoice files on IPFS/Arweave, and signers that are real local partners with their own wallets.
-
-## License
-
-MIT
+- **Testnet only.** TXAU is a mock asset. USDC is Circle's testnet token; the demo faucet buys
+  it on the testnet DEX.
+- **Declared balances.** The balances given to the zakat contract, and the nisab, are declared
+  by the caller and priced off chain. The contract enforces the hawl, the niyyah confirmation
+  and the payment, but not the valuation.
+- **Rules-based auditor.** The auditor is a set of rules, not a model, and it only flags. People
+  decide.
+- **Off-chain log.** Dispute reasons and the deposit list come from WhiteDon's own log. The
+  money, the milestone flags and the roles are read from the escrow on chain.

@@ -43,13 +43,11 @@ admin, donor, signer1, signer2, auditor, resolver, org. Public addresses: `app/l
   (about 121.35 USD per gram, so nisab 85 g is about 10,300 USD). Live feed, no fixed demo price needed.
   Probe: `bash scripts/reflector-check.sh <oracle ids>`.
 
-### Trustless Work (milestone escrow): BLOCKED on API key
-- Testnet API `https://dev.api.trustlesswork.com` returns 401 without `x-api-key`.
-- Key: dapp.trustlesswork.com -> connect wallet -> Settings (name, email, use case) -> API Keys -> Testnet.
-  Must be done by a person (wallet sign-in). Put it in `app/.env.local` as `TRUSTLESS_WORK_API_KEY`.
-- Plan: one multi-release escrow per demo campaign; approver = auditor, releaseSigner = signer,
-  disputeResolver = resolver, platformFee 0; write endpoints return unsigned XDR, signed by the
-  role's own wallet and sent to `/helper/send-transaction`. Viewer: https://viewer.trustlesswork.com
+### Trustless Work (milestone escrow)
+- Mali's testnet key works on the v1 API `https://dev.api.trustlesswork.com` (header `x-api-key`).
+  The v2 beta API (`beta.api.trustlesswork.com`, escrow-js 1.0.0-beta) answers 401 with it, so the app
+  uses the v1 REST API with plain fetch (`app/lib/tw.ts`).
+- See Phase 2 below for the escrows and the end-to-end run.
 
 ## Phase 2 (started Dec 9)
 
@@ -70,3 +68,46 @@ admin, donor, signer1, signer2, auditor, resolver, org. Public addresses: `app/l
   trustlines, Shafi'i hawl, 120 s, pay 328.36 zakat + 5 sadaqah in 3 splits, receipt year 1. Passed.
 - Menu cut to: Home, Campaigns, Zakat wallet, My donations, Open ledger, Invoice review, Approvals.
   (Faith section, badges, campaign agent, in-kind, depot, demo mode removed from the menu.)
+
+### Trustless Work escrows (Dec 9), done
+- The deploy checks that every role wallet has the escrow asset, and the asset must be **USDC**.
+  Our own TUSDC was rejected ("Please add the USDC asset"), and the token issuer can't be a role
+  because it can't hold its own asset. Changes made:
+  - The escrow currency is **Circle testnet USDC** (`GBBD47…LFLA5`, SAC `CBIELTK6…DAMA`).
+    Every demo account has the trustline.
+  - A new `platform` account is the platformAddress.
+  - The cash side of the zakat wallet also uses USDC now. TXAU stays as mock gold.
+- Demo USDC: the faucet route buys USDC with the admin's XLM on the testnet DEX (path payment;
+  the pool is deep, about 2.4 USDC per XLM). When the admin runs low on XLM, a fresh friendbot
+  account is merged into it.
+- Roles (v1 has one approver and one release signer): approver = signer1, releaseSigner =
+  signer2, serviceProvider = org, disputeResolver = resolver, platformAddress = platform, fee 0.
+- 6 escrows, one per campaign (`app/scripts/tw-setup.mts`); the IDs are in
+  `lib/stellar-config.json` → `campaignEscrows` and in the README.
+- `app/scripts/tw-e2e.mts 2`, run through the app's own routes with local keys standing in for
+  wallets. Every step passed:
+  1. The donor bought 12,010 USDC on the DEX and funded the escrow.
+  2. Invoice and photo hashes were anchored.
+  3. org delivered, signer1 approved, signer2 released 9,000 to the supplier.
+  4. org delivered #2, which the auditor scored at risk 90 (over plan, unregistered supplier).
+  5. signer1 disputed with a reason, and the resolver refunded 3,000 to the donor.
+  6. The resolver withdrew the last 10 to the donor, and the campaign was marked closed.
+  Final escrow balance: 0.
+  Escrow: https://stellar.expert/explorer/testnet/contract/CA5CL34OLGQRTAQSPYND6JMXYGXYLCWCATDJPMWCX3X7U2RO3XRIMXXZ
+- Zakat into escrow: `pay_zakat` sends the splits as plain USDC transfers to the escrow contracts,
+  and the escrow balance counts them. In the e2e run, 188.02 zakat went to earthquake relief and
+  5 sadaqah to the animal shelter:
+  https://stellar.expert/explorer/testnet/tx/0dab5f6a4c6b7043f80cdeb6adf0fa6743af8509a6fe60e775bd05971aba69c1
+  `/api/stellar/zakat-record` reads the contract's `split` events for the tx from Soroban RPC
+  and logs them as campaign deposits. It is idempotent.
+- Action log (`twlog` store): deposits, dispute reasons and actors for the feed. The money,
+  milestone flags and roles are read from TW and the USDC contract.
+
+### Cleanup (Dec 9)
+- Removed the Anchor program, the Solana tests and scripts, and the Solana routes: sign (server
+  signer keys), give, faucet, invoice, auditor, demo, campaign-agent, inkind, state, assistant.
+- Removed the pages badges, demo, faith, start, esya and depo, the wallet adapter providers, and
+  the @solana / @anchor / anthropic / escrow-js deps.
+- In-kind donation remains in git history (before `dfb88ae`) and can come back if time allows.
+- `next build` passes. These pages render with no console errors: home, campaign, zakat,
+  ledger, signers, review, impact.
