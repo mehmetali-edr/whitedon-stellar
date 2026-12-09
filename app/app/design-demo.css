@@ -165,3 +165,20 @@ details.audit-more[open] summary { margin-bottom: 8px; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .kpis > div { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; }
 .kpis b { display: block; font-size: 20px; }
+
+/* zakat: madhhab rules and the niyyah step */
+.madhhab-rules { display: grid; gap: 6px; }
+.madhhab-rules > div:not(.note) { display: grid; gap: 2px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); font-size: 13px; opacity: 0.7; }
+.madhhab-rules > div.on { opacity: 1; box-shadow: inset 3px 0 0 var(--brand); }
+.niyyah { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, var(--brand) 55%, transparent); }
+.niyyah.on { border-style: solid; background: color-mix(in srgb, var(--brand) 7%, transparent); }
+
+/* donation tracking timeline */
+.track { list-style: none; margin: 0; padding: 0 0 0 6px; display: grid; gap: 0; }
+.track li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 8px 0 14px; position: relative; }
+.track li::before { content: ""; position: absolute; left: 16px; top: 38px; bottom: -4px; width: 2px; background: color-mix(in srgb, var(--text) 12%, transparent); }
+.track li:last-child::before { display: none; }
+.track-dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 16px; }
+.track li.ok .track-dot { box-shadow: 0 0 0 2px color-mix(in srgb, #1f8a5b 45%, transparent); }
+.track li.warn .track-dot { box-shadow: 0 0 0 2px color-mix(in srgb, #b7791f 55%, transparent); }
+.track li.bad .track-dot { box-shadow: 0 0 0 2px color-mix(in srgb, #c0392b 55%, transparent); }

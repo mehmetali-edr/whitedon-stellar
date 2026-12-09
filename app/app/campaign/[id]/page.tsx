@@ -6,6 +6,7 @@ import { expert } from "@/lib/stellar";
 import { useCampaigns } from "@/lib/useCampaigns";
 import { InkindSection } from "@/components/Inkind";
 import { OrgBadge, useVerified } from "@/components/OrgBadge";
+import { PhoneGiveCard } from "@/components/PhoneGive";
 import { CloseCampaign, DonateBox, EscrowStats, Milestones, WalletLine, $ } from "@/components/Escrow";
 
 const short = (a: string) => a.slice(0, 4) + "…" + a.slice(-4);
@@ -74,12 +75,13 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
 
         <aside className="stack" style={{ position: "sticky", top: 90 }}>
           {c && <DonateBox c={c} title={meta.title} verified={verified !== false} />}
+          {c && <PhoneGiveCard slug={meta.slug} disabled={verified === false || !c.contractId || !!c.closedAt} />}
           {c && <CloseCampaign c={c} />}
           <div className="card pad">
             <h3 style={{ fontSize: 16, marginBottom: 6 }}>Latest gifts</h3>
             {(c?.escrow?.deposits ?? []).slice(-6).reverse().map((d, i) => (
               <div className="li" key={i}>
-                <span>Donor #{d.from.slice(1, 5)} {d.tx && <a className="x note" href={expert("tx", d.tx)} target="_blank" rel="noreferrer">✓</a>}</span>
+                <span>Donor #{d.from.slice(1, 5)} {d.tx && <><a className="x note" href={expert("tx", d.tx)} target="_blank" rel="noreferrer">✓</a> <Link className="x note" href={`/track/${d.tx}`}>track</Link></>}</span>
                 <b>{$(d.amount)}</b>
               </div>
             ))}

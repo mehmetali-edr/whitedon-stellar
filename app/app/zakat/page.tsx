@@ -207,7 +207,15 @@ export default function ZakatWallet() {
                 ))}
               </div>
             </div>
-            <div className="note">{MADHHABS[madhhab].rule}</div>
+            <div className="madhhab-rules">
+              {MADHHABS.map((m) => (
+                <div key={m.id} className={madhhab === m.id ? "on" : ""}>
+                  <b>{m.label}{madhhab === m.id ? " · your choice" : ""}</b>
+                  <span>{m.rule}</span>
+                </div>
+              ))}
+              <div className="note" style={{ fontSize: 12 }}>Your choice is stored on chain with your hawl, and the contract applies its rule at every checkpoint. Ask your own scholar which applies to you; WhiteDon gives no fatwa.</div>
+            </div>
             <div className="cards" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
               <div className="card pad stat" style={{ boxShadow: "none" }}><b>{$(net)}</b><span>net wealth</span></div>
               <div className="card pad stat" style={{ boxShadow: "none" }}><b>{$(nisab)}</b><span>nisab ({NISAB_GOLD_G} g of gold)</span></div>
@@ -264,17 +272,21 @@ export default function ZakatWallet() {
             </div>
           </div>
 
-          <label className="row" style={{ alignItems: "flex-start", gap: 8 }}>
-            <input type="checkbox" checked={niyyah} onChange={(e) => setNiyyah(e.target.checked)} style={{ marginTop: 4 }} />
-            <span>I make this payment with the intention (niyyah) of zakat. I appoint WhiteDon as my agent (wakalah) to deliver it to the campaigns' escrows.</span>
-          </label>
+          <div className={`niyyah ${niyyah ? "on" : ""}`}>
+            <b>6. Niyyah (intention)</b>
+            <label className="row" style={{ alignItems: "flex-start", gap: 8 }}>
+              <input type="checkbox" checked={niyyah} onChange={(e) => setNiyyah(e.target.checked)} style={{ marginTop: 4 }} />
+              <span>I make this payment with the intention (niyyah) of zakat. I appoint WhiteDon as my agent (wakalah) to deliver it to the campaigns' escrows.</span>
+            </label>
+            <span className="note" style={{ fontSize: 12 }}>The contract refuses the payment unless this is confirmed (<span className="mono">niyyah_confirmed</span>), and the receipt records it.</span>
+          </div>
           <button className="btn" disabled={!address || !complete || planZakat <= 0 || !niyyah || !!busy || cash < payTotal} onClick={pay}>
             {busy === "pay" ? "Waiting for signature…" : `Pay with one signature · ${$(payTotal)}`}
           </button>
           {address && cash < payTotal && planZakat > 0 && <div className="note">Your test USDC balance is not enough for this payment.</div>}
           {msg && (
             <div className={`verdict ${msg.ok ? "fair" : "hold"}`}>
-              {msg.text} {msg.tx && <a className="x verify" href={expert("tx", msg.tx)} target="_blank" rel="noreferrer">✓ Verify on chain</a>}
+              {msg.text} {msg.tx && <a className="x verify" href={expert("tx", msg.tx)} target="_blank" rel="noreferrer">✓ Verify on chain</a>} {msg.tx && <a className="x" href={`/track/${msg.tx}`}>Track where it goes →</a>}
             </div>
           )}
 

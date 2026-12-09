@@ -27,6 +27,8 @@ Freighter setup: [docs/DEMO.md](docs/DEMO.md).
 | ![Zakat](docs/screenshots/zakat.png) | ![Campaign](docs/screenshots/campaign.png) | ![Review](docs/screenshots/review.png) |
 | **Approvals** | **Open ledger** | **Give goods** |
 | ![Approvals](docs/screenshots/signers.png) | ![Ledger](docs/screenshots/ledger.png) | ![Goods](docs/screenshots/goods.png) |
+| **Track a donation** | **Charity panel** | **Unverified charity: donations closed** |
+| ![Track](docs/screenshots/track.png) | ![Charity panel](docs/screenshots/org.png) | ![Unverified](docs/screenshots/unverified.png) |
 
 ## Golden path (what the demo shows)
 
@@ -36,7 +38,7 @@ Freighter setup: [docs/DEMO.md](docs/DEMO.md).
 2. **Gold vs nisab.** The gold price comes live from the **Reflector** FX oracle (XAU). The
    screen compares net wealth with 85 g of gold. Net wealth is gold + cash + outside assets −
    debts, for this wallet only.
-3. **Hawl ring.** The user picks a madhhab (Hanafi / Shafi'i / Maliki / Hanbali), which is
+3. **Hawl ring.** The user picks a madhhab (Hanafi / Shafi'i / Hanbali; Maliki is not in this version), which is
    stored on chain, and starts the hawl with one signature. In fast demo mode the year lasts
    120 seconds, and a banner says so.
 4. **2.5%.** When the hawl is complete and wealth is above nisab, the contract reports that
@@ -56,6 +58,38 @@ Freighter setup: [docs/DEMO.md](docs/DEMO.md).
 9. **Dispute resolved on chain.** The approver disputes the flagged milestone. The independent
    resolver then decides on chain: pay the supplier, or refund the donors pro rata. When a
    campaign closes, the resolver returns what is left to the donors.
+
+## Trust around the money
+
+- **Verified charities only.** A charity applies by signing its licence number and issuing
+  authority with its own wallet. WhiteDon's verification desk checks the licence off line and
+  signs the approval with its own wallet (`/verify`). Both records are Stellar transactions
+  whose memo is the SHA-256 of the record.
+  - Until the approval exists, the campaign page shows "Not verified yet" and takes no
+    donations. The zakat split also leaves the campaign out.
+  - In the demo, five organizations are verified (`scripts/verify-orgs.mts`). Their licence
+    numbers are made up and marked as demo values. One organization is left unverified to show
+    the flow.
+- **Charity panel (`/org`).** For each organization, it shows:
+  - the escrow balance and each milestone's status, read from Trustless Work;
+  - the invoices with the auditor's flags;
+  - donations, with zakat and sadaqah kept apart;
+  - goods at the depot;
+  - a **CSV export** for the accountant.
+- **Track your donation (`/track/<tx>`).** It follows one donation transaction to the
+  suppliers it paid, on a single timeline: escrow → invoice hash and auditor result →
+  delivery photo → approval (1st signature) → payment (2nd signature) → dispute and resolution.
+  Every step links to Stellar. It is linked from My donations, the zakat receipt and the
+  campaign's gift list.
+- **Give from your phone (SEP-7).** Each campaign page has a QR code that opens `/give/<campaign>`.
+  1. The donor enters an amount and their wallet address.
+  2. The server builds the Trustless Work fund transaction and opens the wallet with a
+     `web+stellar:tx` request (with `callback`, `network_passphrase` and `msg`).
+  3. The wallet signs and posts the signed transaction back.
+  4. The callback accepts only the exact transaction it built (same hash) and then submits it.
+
+  A SEP-7 `pay` request can't be used here, because the escrow is a contract (C…) address.
+  The full transaction doesn't fit in a QR code (about 6 KB), so the QR carries the short link.
 
 ## In-kind giving (goods instead of money)
 
@@ -107,6 +141,7 @@ signer and the memo hash before submitting them (`app/lib/proof.ts`).
 | **Soroban** (soroban-sdk 30) | `contracts/zakat`: a hawl per user, madhhab rules, `zakat_due`, one-signature `pay_zakat` with splits, receipts and events. 6 unit tests. |
 | **Trustless Work** (testnet REST API v1) | `app/lib/tw.ts`: one multi-release escrow per campaign. Actions: fund, change milestone status (with evidence), approve, release, dispute, resolve, withdraw what is left. |
 | **Reflector** oracle | `app/lib/stellarServer.ts`: XAU price from the testnet FX oracle, cached for 60 s, with a labelled fallback. |
+| **SEP-7** (`web+stellar:tx` + callback) | `app/lib/sep7.ts`: a donation from a phone wallet, signed in the wallet. The callback accepts only the transaction that was built. |
 | **Stellar Wallets Kit** | `app/lib/useStellarWallet.ts`: Freighter, xBull, Albedo, Lobstr and others. Every action is signed by the user. |
 | **Stellar Asset Contracts** | Soroban uses TXAU (mock gold) and Circle testnet USDC through their SACs. |
 | **Horizon / Soroban RPC / stellar-sdk 17** | Balances, transaction simulation, event reading, charity-signed memo-hash records (evidence, in-kind receipts), and the testnet DEX swap for the demo faucet. |
@@ -166,6 +201,8 @@ npm run dev                    # http://localhost:3500
   - `npx tsx scripts/tw-e2e.mts 5` (add `NO_CLOSE=1` to keep the campaign open): fund → invoice + photo → deliver → approve (signer1) →
     release (signer2) → second delivery → dispute → resolver refund → withdraw what is left.
   - `npx tsx scripts/inkind-e2e.mts`: over-pledge refused → pledge → ship → charity-signed receipt with surplus → surplus moved on (signed) → wrong signer refused.
+  - `npx tsx scripts/sep7-e2e.mts`: acts as a phone wallet. It creates a SEP-7 request, parses the URI, checks that a forged transaction is refused, signs, posts to the callback, and tracks the result.
+  - `npx tsx scripts/verify-orgs.mts`: seeds the verified organizations (both signatures on testnet).
   - `npx tsx scripts/tw-setup.mts`: deploys the campaign escrows.
   - `npx tsx scripts/topup-xlm.mts donor`: tops up a demo account with testnet XLM.
   - `npx tsx scripts/demo-reset.mts --escrows 2,5 --inkind`: a clean slate for recording. It
@@ -180,6 +217,13 @@ npm run dev                    # http://localhost:3500
 - **Declared balances.** The balances given to the zakat contract, and the nisab, are declared
   by the caller and priced off chain. The contract enforces the hawl, the niyyah confirmation
   and the payment, but not the valuation.
+- **SEP-7 is tested with a script, not with a phone wallet.** The script plays the wallet's part.
+  Requests carry no `origin_domain` signature, so a wallet will show the extra warning the spec asks
+  for. Whether a wallet supports a Soroban transaction in a `web+stellar:tx` request depends on the
+  wallet. The page offers "copy the transaction" as a fallback, but a payment made that way isn't
+  recorded by the app.
+- **Verification is a demo of the process.** The desk is one testnet wallet, and the licence
+  numbers are made up. A real desk would check the licence with the issuing registry.
 - **Abuse limits.** There is a per-IP rate limit (faucet: 3 per 10 minutes). It is held in
   memory per server instance, so it is best-effort, not a security boundary.
 - **Rules-based auditor.** The auditor is a set of rules, not a model, and it only flags. People

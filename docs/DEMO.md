@@ -106,3 +106,23 @@ only, 0% fee."
 - Scripted runs of the whole flow, using local keys in place of the wallets:
   - `app/scripts/tw-e2e.mts`
   - `app/scripts/e2e-zakat.mts`
+
+## Extra scenes (if there is time, 20–30 s each)
+
+- **Verified charities.** Open the mosque roof campaign. It shows "Not verified yet", and the
+  donate box is closed.
+  1. In `/org`, pick "Mevlana District Trust" with the `org` wallet, and sign the application.
+  2. In `/verify`, switch to the `verifier` wallet and sign the approval.
+  3. Back on the campaign, the badge turns green and donations open.
+
+  "Only verified charities take money, and both the application and the approval are signed on
+  Stellar." To repeat the scene, run `npx -y tsx scripts/demo-reset.mts --orgs`.
+- **Track a donation.** In My donations, click "Track where it went". "From my transaction to the
+  invoice, the auditor's check, the two signatures, the payment and the photo: every step is on
+  Stellar."
+- **Charity panel.** Open `/org`, then click Download CSV. "The charity sees its escrows, invoices
+  and donations, with zakat and sadaqah kept apart, and exports them for its accountant."
+- **Phone.** Show the QR code on a campaign page. "Scan, enter an amount, and your Stellar wallet
+  opens with the escrow payment ready to sign (SEP-7)."
+
+Import the `verifier` key into Freighter the same way as the role keys, from the same secrets file.

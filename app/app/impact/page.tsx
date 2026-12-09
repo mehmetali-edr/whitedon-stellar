@@ -39,7 +39,7 @@ export default function Impact() {
               <div key={i} className="grid" style={{ gap: 6, padding: "10px 0", borderTop: i ? "1px solid var(--line, #eee)" : "none" }}>
                 <div className="row between">
                   <span><b>{usdFmt(d.amount, 2)}</b> · <Link className="x" href={`/campaign/${c.slug}`}>{metaById(c.id)?.title}</Link> <span className="note">· {d.at ? ago(unix(d.at)) : ""}</span></span>
-                  {d.tx && <a className="x verify" href={expert("tx", d.tx)} target="_blank" rel="noreferrer">✓ Verify</a>}
+                  {d.tx && <span className="row" style={{ gap: 10 }}><Link className="x" href={`/track/${d.tx}`}>Track where it went →</Link><a className="x verify" href={expert("tx", d.tx)} target="_blank" rel="noreferrer">✓ Verify</a></span>}
                 </div>
                 <Progress c={progress(c)} />
                 <div className="note">{c.escrow?.milestones.filter((m) => m.released).length ?? 0}/{c.plan.length} deliveries paid{c.closedAt ? " · campaign closed, the rest was refunded" : ""}</div>
