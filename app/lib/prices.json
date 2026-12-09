@@ -1,0 +1,109 @@
+{
+  "_note": "Reference unit prices in USD (fair market range) used by the AI Auditor. Demo data. `match` covers English and Turkish item names.",
+  "items": [
+    {
+      "match": "thermal blanket|blanket|battaniye",
+      "name": "Thermal blanket",
+      "tr": "Termal battaniye",
+      "min": 10,
+      "max": 22,
+      "sector": "textile"
+    },
+    {
+      "match": "hot meal|meal|sıcak yemek|yemek",
+      "name": "Hot meal",
+      "tr": "Sıcak yemek",
+      "min": 2.5,
+      "max": 6,
+      "sector": "food"
+    },
+    {
+      "match": "family tent|tent|çadır",
+      "name": "Family tent (4-person)",
+      "tr": "Aile çadırı (4 kişilik)",
+      "min": 120,
+      "max": 220,
+      "sector": "camp"
+    },
+    {
+      "match": "hygiene kit|hijyen",
+      "name": "Hygiene kit",
+      "tr": "Hijyen kiti",
+      "min": 12,
+      "max": 25,
+      "sector": "hygiene"
+    },
+    {
+      "match": "food parcel|food package|gıda koli|gıda paketi",
+      "name": "Food parcel (family, 1 week)",
+      "tr": "Gıda kolisi (aile, 1 hafta)",
+      "min": 30,
+      "max": 55,
+      "sector": "food"
+    },
+    {
+      "match": "bookshelf|kitaplık|raf",
+      "name": "Bookshelf (oak)",
+      "tr": "Kitaplık (meşe)",
+      "min": 90,
+      "max": 180,
+      "sector": "books"
+    },
+    {
+      "match": "children'?s book|book|kitap",
+      "name": "Children's book",
+      "tr": "Çocuk kitabı",
+      "min": 4,
+      "max": 12,
+      "sector": "books"
+    },
+    {
+      "match": "roof tile|kiremit",
+      "name": "Roof tile bundle",
+      "tr": "Kiremit paketi",
+      "min": 15,
+      "max": 30,
+      "sector": "construction"
+    },
+    {
+      "match": "insulation|yalıtım|izolasyon",
+      "name": "Roof insulation (m²)",
+      "tr": "Çatı yalıtımı (m²)",
+      "min": 8,
+      "max": 18,
+      "sector": "construction"
+    },
+    {
+      "match": "kennel|kulübe",
+      "name": "Insulated kennel",
+      "tr": "Yalıtımlı kulübe",
+      "min": 30,
+      "max": 65,
+      "sector": "animal"
+    },
+    {
+      "match": "pet food|dog food|cat food|mama",
+      "name": "Pet food (15 kg bag)",
+      "tr": "Mama (15 kg çuval)",
+      "min": 25,
+      "max": 45,
+      "sector": "animal"
+    },
+    {
+      "match": "sapling|fidan",
+      "name": "Pine / oak sapling",
+      "tr": "Çam / meşe fidanı",
+      "min": 0.6,
+      "max": 1.8,
+      "sector": "agri"
+    },
+    {
+      "match": "stipend|burs",
+      "name": "Monthly student stipend",
+      "tr": "Aylık öğrenci bursu",
+      "min": 100,
+      "max": 200,
+      "sector": "education"
+    }
+  ]
+}

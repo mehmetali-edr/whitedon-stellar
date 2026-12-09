@@ -1,0 +1,20 @@
+# deps / build
+node_modules/
+.next/
+target/
+.anchor/
+test-ledger/
+app/.data/
+.soroban/
+.stellar/
+*.log
+*.tsbuildinfo
+
+# secrets: never commit
+.keys/
+.env
+.env*
+!.env.example
+*.secret
+*keypair*.json
+id.json

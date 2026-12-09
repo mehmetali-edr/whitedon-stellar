@@ -1,0 +1,36 @@
+// Registered suppliers (demo data) and Turkish tax-number checks. Shared by
+// the browser (invoice form) and the server (Auditor).
+import cfg from "./chain-config.json";
+
+export type Supplier = { key: string; name: string; vkn: string; city: string; since: number; sectors: string[] };
+
+/** Index = position in chain-config suppliers (the payee keys). */
+export const SUPPLIERS: Supplier[] = [
+  { key: cfg.suppliers[0], name: "Kuzey Tekstil ve Hijyen Ltd.", vkn: "4820193752", city: "Kayseri", since: 2012, sectors: ["textile", "hygiene"] },
+  { key: cfg.suppliers[1], name: "Anadolu Gıda Dağıtım A.Ş.", vkn: "7345210985", city: "Malatya", since: 2009, sectors: ["food", "hygiene"] },
+  { key: cfg.suppliers[2], name: "Ege Kamp ve Çadır San.", vkn: "6018472637", city: "İzmir", since: 2016, sectors: ["camp", "textile"] },
+];
+
+export const supplierByKey = (k: string) => SUPPLIERS.find((s) => s.key === k);
+
+export const SECTOR_TR: Record<string, string> = {
+  textile: "tekstil", hygiene: "hijyen", food: "gıda", camp: "kamp ve çadır", books: "kitap ve kırtasiye",
+  construction: "inşaat malzemesi", animal: "hayvan bakımı", agri: "fidan ve tarım", education: "eğitim",
+};
+
+/** Vergi Kimlik Numarası checksum (10 digits). A wrong checksum means the number was made up or mistyped. */
+export function validVkn(v: string) {
+  if (!/^\d{10}$/.test(v)) return false;
+  const d = [...v].map(Number);
+  let sum = 0;
+  for (let i = 0; i < 9; i++) {
+    const t = (d[i] + (9 - i)) % 10;
+    let x = (t * 2 ** (9 - i)) % 9;
+    if (t !== 0 && x === 0) x = 9;
+    sum += x;
+  }
+  return (10 - (sum % 10)) % 10 === d[9];
+}
+
+/** Extra invoice details the organiser enters (kept off chain, like the Auditor's notes). */
+export type InvoiceMeta = { supplierName: string; vkn: string; invoiceNo: string; date: string; registered: boolean };

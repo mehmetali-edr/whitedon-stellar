@@ -1,0 +1,66 @@
+// Tiny EN/TR string table for parts the browser translator cannot reach
+// (live chat messages). Language = Turkish when the page has been translated
+// to Turkish or the donor writes in Turkish.
+export type Lang = "en" | "tr";
+
+export function pageLang(): Lang {
+  if (typeof document === "undefined") return "en";
+  const h = document.documentElement;
+  return h.lang?.toLowerCase().startsWith("tr") || h.className.includes("translated") ? "tr" : "en";
+}
+
+export function looksTurkish(text: string) {
+  return /[çğıöşüÇĞİÖŞÜ]|\b(bağış|yardım|için|dolar|var|istiyorum|deprem|çocuk|hayvan|ağaç|cami|burs|kitap|nereye)\b/i.test(text);
+}
+
+export const TITLE_TR: Record<number, string> = {
+  1: "Deprem acil yardım",
+  2: "300 köy çocuğu için kütüphane",
+  3: "Mahalle camisinin çatı onarımı",
+  4: "Sokak hayvanlarına kış barınağı",
+  5: "Yangın sonrası 10.000 fidan",
+  6: "40 mühendislik öğrencisine burs",
+};
+
+export const T = {
+  en: {
+    hello: "Hi! Tell me what you care about and your budget. I'll suggest a split across verified campaigns, and you approve it once in your wallet.",
+    title: "Donation assistant",
+    sub: "Suggests only. You approve in your wallet.",
+    starters: ["I have $100. Send it where it's needed most.", "$60 for kids' education and animals", "I want to help earthquake families with $250"],
+    placeholder: "e.g. $80 for the quake and trees",
+    send: "Send",
+    thinking: "Thinking…",
+    donate: (amt: string) => `Donate ${amt} · one approval`,
+    connect: "Connect wallet to donate",
+    byClaude: "Planned by Claude.",
+    byGemini: "Planned by Gemini.",
+    byRules: "Planned by the rule engine.",
+    nothing: "Nothing moves until you sign.",
+    done: (amt: string, n: number) => `Done! ${amt} went to ${n} campaigns in one transaction. Each one has a public receipt.`,
+    faucetBtn: "Get 500 test dollars",
+    faucetDone: "Added 500 test dollars and a little SOL for fees. Press the donate button above again.",
+    cancelled: "You cancelled the transaction in your wallet.",
+    fab: "Ask where to give",
+  },
+  tr: {
+    hello: "Merhaba! Neyi önemsediğini ve bütçeni yaz. Doğrulanmış kampanyalar arasında bir dağılım önereyim, tek tıkla bağışlarsın.",
+    title: "Bağış asistanı",
+    sub: "Sadece önerir. Son kararı sen verirsin.",
+    starters: ["5.000 TL'm var, en çok ihtiyaç olan yere gitsin.", "Çocukların eğitimi ve hayvanlar için 3.000 TL", "Depremzede ailelere 10.000 TL ile yardım etmek istiyorum"],
+    placeholder: "ör. deprem ve ağaçlar için 4.000 TL",
+    send: "Gönder",
+    thinking: "Düşünüyorum…",
+    donate: (amt: string) => `${amt} bağışla · tek onay`,
+    connect: "Bağışla",
+    byClaude: "Claude tarafından planlandı.",
+    byGemini: "Gemini tarafından planlandı.",
+    byRules: "Kural motoru tarafından planlandı.",
+    nothing: "Sen onaylamadan hiçbir şey olmaz.",
+    done: (amt: string, n: number) => `Tamam! ${amt} tek seferde ${n} kampanyaya ulaştı. Her biri için numaralı bir makbuzun var.`,
+    faucetBtn: "500 test doları al",
+    faucetDone: "500 test doları ve ücretler için biraz SOL eklendi. Yukarıdaki bağış butonuna tekrar bas.",
+    cancelled: "Bağışı iptal ettin.",
+    fab: "Nereye bağış yapayım?",
+  },
+};

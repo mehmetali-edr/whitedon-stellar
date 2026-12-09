@@ -1,0 +1,136 @@
+// Donation assistant: turns one sentence ("I have $200, I want to help kids
+// and the quake") into a suggested split across campaigns. It only suggests;
+// the donor edits the plan and signs ONE transaction in their own wallet.
+import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { z } from "zod";
+import { CAMPAIGNS, CATEGORIES } from "./catalog";
+import { TL_PER_USD, usd, type ChainState } from "./chain";
+import { geminiJson, hasGemini } from "./gemini";
+
+export type Allocation = { campaignId: number; amount: number; reason: string };
+export type Plan = { reply: string; budget: number; allocations: Allocation[]; mode: "claude" | "gemini" | "rules" };
+
+const KEYWORDS: [RegExp, number][] = [
+  [/quake|earthquake|disaster|flood|emergency|relief|homeless|tent|deprem|afet|sel\b|çadır|evsiz/i, 0],
+  [/librar|book|educat|school|kid|child|read|kütüphane|kitap|eğitim|okul|çocuk/i, 1],
+  [/mosque|masjid|prayer|cami|mescit/i, 2],
+  [/animal|dog|cat|pet|shelter|paw|hayvan|köpek|kedi|barınak|pati/i, 3],
+  [/tree|forest|sapling|climate|wildfire|green|plant|ağaç|fidan|orman|yangın/i, 4],
+  [/scholar|student|university|stipend|engineer|burs|öğrenci|üniversite/i, 5],
+];
+
+function need(state: ChainState | null, id: number) {
+  const c = state?.campaigns.find((x) => x.id === id);
+  const meta = CAMPAIGNS.find((m) => m.id === id)!;
+  return Math.max(0, (c?.goal ?? meta.goalUsd) - (c?.raised ?? 0));
+}
+
+function parseBudget(text: string) {
+  const m = text.replace(/,/g, "").match(/\$\s?(\d+(?:\.\d+)?)(k\b)?|(\d+(?:\.\d+)?)\s?(k\b|usd|dollars|bucks|dolar|\$)/i);
+  if (!m) return null;
+  let v = Number(m[1] ?? m[3]);
+  if ((m[2] ?? m[4])?.toLowerCase() === "k") v *= 1000;
+  return v > 0 ? v : null;
+}
+
+/** Turkish lira budget: "₺1.000", "2500 TL", "500 lira", "2 bin lira". Returns test dollars. */
+function parseBudgetTl(text: string) {
+  const m = text.match(/₺\s?(\d[\d.]*)(\s?bin)?|(\d[\d.]*)(\s?bin)?\s?(tl\b|lira|₺)/i);
+  if (m) {
+    let v = Number((m[1] ?? m[3]).replace(/\./g, ""));
+    if (m[2] ?? m[4]) v *= 1000;
+    if (v > 0) return v / TL_PER_USD;
+  }
+  return parseBudget(text);
+}
+
+export function rulePlan(text: string, state: ChainState | null, lang: "en" | "tr" = "en"): Plan {
+  const tr = lang === "tr";
+  const budget = Math.round(Math.min(10000, (tr ? parseBudgetTl(text) : parseBudget(text)) ?? 50));
+  const cats = KEYWORDS.filter(([re]) => re.test(text)).map(([, c]) => c);
+  let ids = CAMPAIGNS.filter((m) => cats.includes(m.category)).map((m) => m.id);
+  if (/most need|urgent|wherever|anywhere|best|en çok|ihtiyaç|acil|nereye/i.test(text) || ids.length === 0) {
+    const urgent = CAMPAIGNS.filter((m) => m.urgent).map((m) => m.id);
+    const gaps = CAMPAIGNS.filter((m) => !m.urgent)
+      .sort((a, b) => need(state, b.id) / b.goalUsd - need(state, a.id) / a.goalUsd)
+      .slice(0, 2)
+      .map((m) => m.id);
+    ids = [...new Set([...ids, ...urgent, ...gaps])];
+  }
+  const weights = ids.map((id) => (CAMPAIGNS.find((m) => m.id === id)!.urgent ? 1.5 : 1));
+  const total = weights.reduce((a, b) => a + b, 0);
+  let left = budget;
+  const allocations = ids.map((id, i) => {
+    const amt = i === ids.length - 1 ? left : Math.floor((budget * weights[i]) / total);
+    left -= amt;
+    const m = CAMPAIGNS.find((x) => x.id === id)!;
+    return {
+      campaignId: id,
+      amount: amt,
+      reason: m.urgent
+        ? tr ? `Acil: sahadaki aileler için hâlâ ${usd(need(state, id))} gerekiyor.` : `Urgent: ${usd(need(state, id))} still needed for families on the ground.`
+        : tr ? `Hedefe ulaşmak için ${usd(need(state, id))} kaldı.` : `${CATEGORIES[m.category].label}: ${usd(need(state, id))} left to reach the goal.`,
+    };
+  });
+  return {
+    budget,
+    allocations,
+    mode: "rules",
+    reply: tr ? `${usd(budget)} için ${allocations.length} kampanyaya bir dağılım önerdim. İstediğin tutarı değiştir, sonra tek tıkla bağışla.` : `Here is a split of ${usd(budget)} across ${allocations.length} campaign${allocations.length > 1 ? "s" : ""}. Adjust any amount, then approve once in your wallet.`,
+  };
+}
+
+const PlanSchema = z.object({
+  reply: z.string().describe("Two short sentences to the donor, warm and concrete."),
+  budget_usd: z.number(),
+  allocations: z.array(z.object({ campaign_id: z.number().int(), amount_usd: z.number(), reason: z.string() })),
+});
+
+const SYSTEM = `You are WhiteDon's donation assistant. You help a donor split a gift across verified campaigns on WhiteDon.
+Only suggest campaigns from the list you are given. Never exceed the donor's budget; whole dollars, at least $5 each. If no budget is stated, suggest $50.
+Prefer urgent campaigns and campaigns far from their goal when the donor's wish is broad. Explain each pick in one short line with a number.
+You only suggest; the donor confirms in their own wallet. Do not give religious, legal, tax or financial advice.`;
+
+export async function planDonation(text: string, state: ChainState | null, lang: "en" | "tr" = "en"): Promise<Plan> {
+  const fallback = rulePlan(text, state, lang);
+  if (!process.env.ANTHROPIC_API_KEY && !hasGemini()) return fallback;
+  try {
+    const list = CAMPAIGNS.map((m) => {
+      const c = state?.campaigns.find((x) => x.id === m.id);
+      return `- id ${m.id}: ${m.title} (${CATEGORIES[m.category].label}, ${m.location}${m.urgent ? ", URGENT" : ""}) raised ${usd(c?.raised ?? 0)} of ${usd(m.goalUsd)}, paid out ${usd(c?.spent ?? 0)}`;
+    }).join("\n");
+    const system =
+      lang === "tr"
+        ? SYSTEM.replace("whole dollars, at least $5 each. If no budget is stated, suggest $50.", "amounts are Turkish lira (TL): whole lira, at least ₺250 each. If no budget is stated, suggest ₺2.500. Put lira amounts in budget_usd and amount_usd.").replace("the donor confirms in their own wallet", "the donor confirms with one click") +
+          "\nWrite the reply and every reason in Turkish. Never mention crypto, wallets or blockchain."
+        : SYSTEM;
+    const k = lang === "tr" ? TL_PER_USD : 1;
+    const user = `Campaigns:\n${list}\n\nDonor says: "${text.slice(0, 500)}"`;
+    let p: z.infer<typeof PlanSchema> | null;
+    if (hasGemini()) {
+      p = await geminiJson(system, user, PlanSchema);
+    } else {
+      const res = await new Anthropic().messages.parse({
+        model: "claude-opus-5-5",
+        max_tokens: 4000,
+        output_config: { effort: "low", format: zodOutputFormat(PlanSchema) },
+        system,
+        messages: [{ role: "user", content: user }],
+      });
+      p = res.stop_reason === "refusal" ? null : res.parsed_output;
+    }
+    if (!p) return fallback;
+    const budget = Math.min(10000, p.budget_usd > 0 ? p.budget_usd / k : fallback.budget);
+    const allocations = p.allocations
+      .filter((a) => CAMPAIGNS.some((m) => m.id === a.campaign_id) && a.amount_usd / k >= 1)
+      .map((a) => ({ campaignId: a.campaign_id, amount: Math.round(a.amount_usd) / k, reason: a.reason }));
+    const sum = allocations.reduce((s, a) => s + a.amount, 0);
+    if (!allocations.length || sum > budget + 1) return fallback;
+    return { reply: p.reply, budget, allocations, mode: hasGemini() ? "gemini" : "claude" };
+  } catch (e) {
+    console.warn("[assistant] Claude unavailable, using rules:", (e as Error).message);
+    return fallback;
+  }
+}
