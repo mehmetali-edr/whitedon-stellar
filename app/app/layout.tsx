@@ -8,7 +8,6 @@ import "./design-perf.css";
 import "./design-v5.css";
 import "./design-v6.css";
 import "./design-demo.css";
-import Providers from "@/components/Providers";
 import Shell from "@/components/Shell";
 import TranslateGuard from "@/components/TranslateGuard";
 
@@ -17,9 +16,9 @@ const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"] });
 const serif = Instrument_Serif({ variable: "--font-serif", subsets: ["latin", "latin-ext"], weight: "400", style: ["normal", "italic"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://whitedon.vercel.app"),
+  metadataBase: new URL("http://localhost:3500"),
   title: "WhiteDon · Bağışın nereye gittiğini gör",
-  description: "Doğrulanmış kampanyalara bağış yap, her lirayı ödediği faturaya kadar takip et. Çoklu onay, yapay zekâ denetimi, açık kayıt.",
+  description: "Stellar testnet demosu: zekât cüzdanı ve Trustless Work escrow ile teslimat başına ödenen, faturası zincirde izlenen bağışlar.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -29,9 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <TranslateGuard />
       </head>
       <body>
-        <Providers>
-          <Shell>{children}</Shell>
-        </Providers>
+        <Shell>{children}</Shell>
       </body>
     </html>
   );

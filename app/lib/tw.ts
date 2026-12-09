@@ -82,7 +82,7 @@ export type EscrowView = {
   balance: number;
   deposited: number;
   released: number;
-  deposits: { from: string; amount: number; tx?: string; at?: string }[];
+  deposits: { from: string; amount: number; tx?: string; at?: string; kind?: "zakat" | "sadaqah" }[];
   milestones: MilestoneView[];
   events: { kind: string; actor: string | null; tx: string; at: string }[];
 };
@@ -107,7 +107,7 @@ export async function getEscrow(contractId: string, maxAgeMs = 8000): Promise<Es
     ]);
     const e = Array.isArray(raw) ? raw[0] : (raw as RawEscrow);
     const log = (await readLog()).filter((l) => l.contractId === contractId);
-    const deposits = log.filter((l) => l.action === "fund").map((l) => ({ from: l.actor, amount: l.amount ?? 0, tx: l.tx, at: new Date(l.at * 1000).toISOString() }));
+    const deposits = log.filter((l) => l.action === "fund").map((l) => ({ from: l.actor, amount: l.amount ?? 0, tx: l.tx, at: new Date(l.at * 1000).toISOString(), kind: l.reason === "zakat" || l.reason === "sadaqah" ? (l.reason as "zakat" | "sadaqah") : undefined }));
     const milestones: MilestoneView[] = (e?.milestones ?? []).map((m, index) => {
       const f = m.flags ?? {};
       const disputeLog = log.filter((l) => l.action === "dispute" && l.index === index).at(-1);

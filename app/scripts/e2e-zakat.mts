@@ -38,11 +38,14 @@ const due = Math.floor(net * 0.025 * 100) / 100;
 const r = await call("pay_zakat", [
   a.addr(me), a.addr(USDC.sac),
   a.splits([
-    { to: SCFG.accounts.org, amount: Math.round(due * 0.6 * 100) / 100, kind: 0 },
+    { to: SCFG.campaignEscrows["1"], amount: Math.round(due * 0.6 * 100) / 100, kind: 0 },
     { to: SCFG.accounts.signer1, amount: Math.round((due - Math.round(due * 0.6 * 100) / 100) * 100) / 100, kind: 0 },
-    { to: SCFG.accounts.org, amount: 5, kind: 1 },
+    { to: SCFG.campaignEscrows["4"], amount: 5, kind: 1 },
   ]),
   a.bool(true),
 ]);
 console.log("pay_zakat:", r.hash, r.value);
 console.log("receipts:", (await wallet()).wallet.receipts);
+console.log("record:", await fetch(APP + "/api/stellar/zakat-record", { method: "POST", body: JSON.stringify({ hash: r.hash }) }).then((x) => x.json()));
+const cs = (await fetch(APP + "/api/campaigns").then((x) => x.json())).campaigns;
+for (const id of [1, 4]) { const c = cs.find((x: { id: number }) => x.id === id); console.log("escrow", id, { balance: c.escrow?.balance, deposited: c.escrow?.deposited }); }

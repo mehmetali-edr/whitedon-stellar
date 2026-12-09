@@ -110,7 +110,7 @@ export function DonateBox({ c, title }: { c: CampaignStellar; title: string }) {
         {[10, 50, 100, 250].map((p) => <button key={p} className={amount === p ? "on" : ""} onClick={() => setAmount(p)}>${p}</button>)}
       </div>
       <label className="amt" style={{ width: "100%" }}>$
-        <input type="number" min={1} step={1} value={amount} onChange={(e) => setAmount(Math.max(1, Number(e.target.value)))} aria-label="Tutar (test doları)" />
+        <input type="number" min={1} step={1} value={amount} onChange={(e) => setAmount(Math.max(1, Number(e.target.value)))} aria-label="Tutar (test USDC)" />
       </label>
       {!address ? (
         <button className="btn" onClick={() => connect().catch(() => {})}>Cüzdan bağla ve bağışla</button>
@@ -121,7 +121,7 @@ export function DonateBox({ c, title }: { c: CampaignStellar; title: string }) {
         </button>
       )}
       <MsgBox msg={msg} />
-      <div className="note">🔒 Bağışın escrow&apos;da bekler. Her teslimat için fatura ve teslim fotoğrafı yüklenir, iki bağımsız onaylayıcı kendi cüzdanıyla onaylar, sonra tedarikçiye ödenir. Platform ücreti %0. Test ağı: gerçek para yok.</div>
+      <div className="note">🔒 Bağışın escrow&apos;da bekler. Her teslimat için fatura ve teslim fotoğrafı yüklenir, onaylayıcı ve ayrı bir ödeme imzacısı kendi cüzdanlarıyla imzalar, sonra tedarikçiye ödenir. Platform ücreti %0. Test ağı: gerçek para yok.</div>
       {address && <div className="note" style={{ fontSize: 12 }}>Test doların yoksa <a className="x" href="/zakat">Zekât cüzdanı</a> sayfasından demo bakiyesi yükleyebilirsin.</div>}
     </div>
   );
@@ -238,7 +238,7 @@ export function Milestones({ c }: { c: CampaignStellar }) {
               <div><b>{i + 1}. {p.description}</b><div className="note">{$(p.amount)} · alıcı <a className="x mono" href={expert("account", p.receiver)} target="_blank" rel="noreferrer">{p.supplier >= 0 ? SUPPLIERS[p.supplier].name : short(p.receiver)}</a></div></div>
               {chip}
             </div>
-            {disputed && <div className="note">İtiraz gerekçesi: {m!.disputeReason || "belirtilmedi"}</div>}
+            {(disputed || m?.resolved) && <div className="note">İtiraz gerekçesi: {m!.disputeReason || "belirtilmedi"}</div>}
             {ev.map((e) => <EvidenceItem key={e.id} e={e} />)}
             {!ev.length && <div className="note">Henüz fatura ya da teslim fotoğrafı yok.</div>}
 

@@ -105,7 +105,7 @@ export default function ZakatWallet() {
         if (r.error) throw new Error(r.error);
       }
       return r.txs?.[0] ? { hash: r.txs[0] } : undefined;
-    }, "Cüzdanına test XLM, 100 g sahte altın (TXAU) ve 200 test USDC yüklendi.");
+    }, "Cüzdanına test XLM, 100 g sahte altın (TXAU) ve 400 test USDC yüklendi.");
 
   const startHawl = () =>
     run("start", () => invoke(ZAKAT_ID, "start_hawl", [a.addr(address!), a.u32(madhhab), a.i128(toUnits(net)), a.i128(toUnits(nisab))]),
@@ -120,7 +120,12 @@ export default function ZakatWallet() {
   const pay = () => {
     const splits: SplitIn[] = eligible.filter((m) => (plan[m.id] ?? 0) > 0).map((m) => ({ to: escrowFor(m.id), amount: plan[m.id], kind: 0 }));
     if (sadaqah.amount > 0) splits.push({ to: escrowFor(sadaqah.id), amount: sadaqah.amount, kind: 1 });
-    return run("pay", () => invoke(ZAKAT_ID, "pay_zakat", [a.addr(address!), a.addr(USDC.sac), a.splits(splits), a.bool(niyyah)]),
+    return run("pay", async () => {
+      const r = await invoke(ZAKAT_ID, "pay_zakat", [a.addr(address!), a.addr(USDC.sac), a.splits(splits), a.bool(niyyah)]);
+      // the server reads the contract's SplitPaid events for this tx and records the escrow deposits
+      await fetch("/api/stellar/zakat-record", { method: "POST", body: JSON.stringify({ hash: r.hash }) }).catch(() => {});
+      return r;
+    },
       `Zekâtın (${$(planZakat)}) tek imzayla ${splits.length} parçaya bölündü ve makbuzu zincire yazıldı.`);
   };
 
@@ -166,7 +171,7 @@ export default function ZakatWallet() {
                   <div className="card pad stat" style={{ boxShadow: "none" }}><b>{(w?.xlm ?? 0).toFixed(0)}</b><span>test XLM (işlem ücreti)</span></div>
                 </div>
                 {(!w?.exists || w.txau === null || goldG === 0) && (
-                  <button className="btn ghost" disabled={!!busy} onClick={fund}>{busy === "fund" ? "Yükleniyor…" : "Demo bakiyesi yükle (test XLM + 100 g sahte altın + 200 test USDC)"}</button>
+                  <button className="btn ghost" disabled={!!busy} onClick={fund}>{busy === "fund" ? "Yükleniyor…" : "Demo bakiyesi yükle (test XLM + 100 g sahte altın + 400 test USDC)"}</button>
                 )}
                 <div className="note">TXAU bir test varlığıdır: 1 TXAU = 1 gram sayılır, gerçek altınla değiştirilemez.</div>
               </>

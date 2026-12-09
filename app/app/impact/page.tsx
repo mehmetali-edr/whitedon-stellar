@@ -32,7 +32,7 @@ export default function Impact() {
         <div className="card pad row wrap"><button className="btn" onClick={() => connect().catch(() => {})}>Cüzdan bağla</button><span className="note">Bağışlarını görmek için bağış yaptığın cüzdanı bağla.</span></div>
       ) : (
         <>
-          <div className="card pad stat"><b>{usdFmt(total, 2)}</b><span>toplam bağış ve zekât (test doları)</span></div>
+          <div className="card pad stat"><b>{usdFmt(total, 2)}</b><span>toplam bağış ve zekât (test USDC)</span></div>
           <div className="card pad" style={{ marginTop: 16 }}>
             <h3 style={{ fontSize: 16, marginBottom: 6 }}>Kampanya bağışların</h3>
             {mine.map(({ c, d }, i) => (

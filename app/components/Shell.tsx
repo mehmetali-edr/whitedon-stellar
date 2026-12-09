@@ -2,8 +2,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import DonationAssistant from "./DonationAssistant";
-import { DeliveryToast } from "./Inkind";
 import { Aurora, Manifesto } from "./Motion";
 import {
   IconMoonStar, IconHeart, IconHome, IconLedger, IconMoon, IconSearch, IconShield, IconSun, LogoMark,
@@ -84,8 +82,6 @@ export default function Shell({ children }: { children: ReactNode }) {
           </Link>
         ))}
       </nav>
-      <DonationAssistant />
-      <DeliveryToast />
     </div>
   );
 }

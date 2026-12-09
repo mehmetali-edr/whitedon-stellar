@@ -19,7 +19,7 @@ export default function Review() {
           <p className="muted" style={{ margin: "8px 0 0", maxWidth: 720 }}>
             Denetçi kural tabanlı çalışır: piyasa fiyatı, kayıtlı tedarikçi, vergi numarası kontrol hanesi, sektör uyumu, aşama tutarı ve alıcı,
             fatura numarası tekrarı ve tarih. Her kontrolün sonucunu gerekçesiyle yazar. Parayı durduramaz ya da onaylayamaz;
-            kararı iki bağımsız onaylayıcı verir, anlaşmazlıkta bağımsız hakem.
+            kararı bağımsız onaylayıcı ve ödeme imzacısı verir, anlaşmazlıkta bağımsız hakem.
           </p>
         </div>
       </div>

@@ -19,7 +19,7 @@ export default function Signers() {
           <h1 style={{ fontSize: 30 }}>Teslimatları onayla, ödemeyi serbest bırak, gerekirse itiraz et</h1>
           <p className="muted" style={{ margin: "8px 0 0", maxWidth: 700 }}>
             Cüzdanını bağla. Escrow kontratında hangi rolün varsa o düğmeleri görürsün: kuruluş kanıt yükler ve teslimatı bildirir,
-            iki bağımsız onaylayıcı onaylar, biri ödemeyi serbest bırakır, bağımsız hakem itirazları çözer.
+            bağımsız onaylayıcı onaylar, ayrı bir ödeme imzacısı parayı serbest bırakır, bağımsız hakem itirazları çözer.
           </p>
         </div>
         <WalletLine />

@@ -31,7 +31,8 @@ export type Activity = { id: string; t: number; k: "in" | "paid" | "held" | "pen
 const EVENT_TR: Record<string, { k: Activity["k"]; t: string }> = {
   fund: { k: "in", t: "Bağış escrow'a yatırıldı" },
   release: { k: "paid", t: "Tedarikçiye ödendi" },
-  approve: { k: "pending", t: "Bir onaylayıcı onayladı" },
+  approve: { k: "pending", t: "Onaylayıcı teslimatı onayladı" },
+  deliver: { k: "pending", t: "Kuruluş teslimatı ve kanıtı bildirdi" },
   dispute: { k: "veto", t: "İtiraz açıldı" },
   resolve: { k: "held", t: "Hakem itirazı çözdü" },
   withdraw: { k: "veto", t: "Kalan para bağışçılara iade edildi" },
@@ -49,7 +50,7 @@ export function activity(s: CampaignsState | null, limit = 30): Activity[] {
   for (const c of s.campaigns) {
     const name = campaignName(c.id);
     c.escrow?.deposits.forEach((d, i) =>
-      out.push({ id: `d-${c.id}-${i}-${d.tx}`, t: unix(d.at), k: "in", title: `${usdFmt(d.amount)} bağış`, sub: name, who: donorTag(d.from), tx: d.tx })
+      out.push({ id: `d-${c.id}-${i}-${d.tx}`, t: unix(d.at), k: (d.kind === "zakat" ? "zakat" : "in") as Activity["k"], title: `${usdFmt(d.amount)} ${d.kind === "zakat" ? "zekât" : d.kind === "sadaqah" ? "sadaka" : "bağış"}`, sub: name, who: donorTag(d.from), tx: d.tx })
     );
     c.escrow?.events
       .filter((e) => !/fund|deposit/i.test(e.kind))

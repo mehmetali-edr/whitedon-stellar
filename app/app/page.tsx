@@ -43,7 +43,7 @@ export default function Home() {
           <h1>Bağışını yap. Yerine <em>ulaştığını gör.</em></h1>
           <p>
             Bağışın Stellar üzerindeki bir Trustless Work escrow kontratında bekler; WhiteDon dahil kimse tek başına dokunamaz.
-            Tedarikçiye ödeme, fatura ve teslim fotoğrafı yüklenip iki bağımsız onaylayıcı kendi cüzdanıyla onayladıktan sonra yapılır.
+            Tedarikçiye ödeme, fatura ve teslim fotoğrafı yüklenip bağımsız onaylayıcı onaylayıp ayrı bir ödeme imzacısı serbest bıraktıktan sonra yapılır.
           </p>
           <div className="row wrap" style={{ gap: 14 }}>
             <Link href={`/campaign/${urgent.slug}`} className="btn gold"><span aria-hidden>♥</span> Hemen bağış yap →</Link>

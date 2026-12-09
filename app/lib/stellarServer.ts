@@ -108,10 +108,10 @@ export async function faucet(address: string) {
   if (w.txau === null || w.usdc === null) return { step: "trust" as const };
   if (Date.now() - (given.get(address) ?? 0) < 10 * 60_000) return { step: "done" as const, note: "Bu cüzdana az önce yüklendi." };
   given.set(address, Date.now());
-  // 100 g mock gold + 200 Circle testnet USDC (bought on the testnet DEX with the admin's friendbot XLM)
+  // 100 g mock gold + 400 Circle testnet USDC (bought on the testnet DEX with the admin's friendbot XLM)
   const txs = [];
   if (w.txau < 100) txs.push((await invokeAs("admin", TXAU.sac, "mint", [a.addr(address), a.i128(toUnits(100 - w.txau))])).hash);
-  if (w.usdc < 200) txs.push(await buyUsdcFor(address, Math.round((200 - w.usdc) * 1e7) / 1e7));
+  if (w.usdc < 400) txs.push(await buyUsdcFor(address, Math.round((400 - w.usdc) * 1e7) / 1e7));
   return { step: "done" as const, txs };
 }
 

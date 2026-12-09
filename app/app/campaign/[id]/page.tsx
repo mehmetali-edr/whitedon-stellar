@@ -17,7 +17,7 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
 
   return (
     <>
-      <div className="testnet-banner"><b>Test ağı.</b> Gerçek para yok, tutarlar test dolarıdır. Platform ücreti %0.</div>
+      <div className="testnet-banner"><b>Test ağı.</b> Gerçek para yok, tutarlar Circle testnet USDC (değersiz test parası). Platform ücreti %0.</div>
       <section className="c-head">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={meta.photo} alt="" />
@@ -47,7 +47,7 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
             </div>
             <p className="note" style={{ margin: 0 }}>
               Her aşama bir tedarikçi teslimatı. Kuruluş faturayı (PDF) ve teslim fotoğrafını yükler; dosyaların hash&apos;i Stellar&apos;a yazılır.
-              Yapay zekâ denetçisi faturayı kurallarla inceler ve gerekçeli işaretler koyar. Ödeme ancak iki bağımsız onaylayıcı kendi cüzdanlarıyla onaylarsa çıkar.
+              Yapay zekâ denetçisi faturayı kurallarla inceler ve gerekçeli işaretler koyar. Ödeme ancak bağımsız onaylayıcı onaylar ve ayrı bir ödeme imzacısı serbest bırakırsa çıkar (iki farklı kişi, kendi cüzdanlarıyla).
               Sorun varsa itiraz açılır ve bağımsız hakem karar verir.
             </p>
             {c && <Milestones c={c} />}
