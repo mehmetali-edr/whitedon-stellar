@@ -1,30 +1,23 @@
 "use client";
-import { use, useState } from "react";
+import { use } from "react";
 import Link from "next/link";
-import { useWallet } from "@solana/wallet-adapter-react";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
-import { CATEGORIES, SIGNER_ROLES, metaBySlug } from "@/lib/catalog";
-import { donorTag, fromTl, requiredApprovals, usd } from "@/lib/chain";
-import { useChain } from "@/lib/useChain";
-import { useDonor } from "@/lib/useDonor";
-import { AddrLink, StatusChip, Progress, TxLink, ago } from "@/components/Bits";
-import AuditReport from "@/components/AuditReport";
-import { InkindSection } from "@/components/Inkind";
+import { CATEGORIES, metaBySlug } from "@/lib/catalog";
+import { expert } from "@/lib/stellar";
+import { useCampaigns } from "@/lib/useCampaigns";
+import { CloseCampaign, DonateBox, EscrowStats, Milestones, WalletLine, $ } from "@/components/Escrow";
 
-const PRESETS = [250, 500, 1000, 2500];
+const short = (a: string) => a.slice(0, 4) + "…" + a.slice(-4);
 
 export default function CampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const meta = metaBySlug(id);
-  const { state } = useChain();
+  const s = useCampaigns();
   if (!meta) return <div className="card pad">Kampanya bulunamadı. <Link className="x" href="/">Ana sayfaya dön</Link></div>;
-  const c = state?.campaigns.find((x) => x.id === meta.id);
-  const invoices = state?.invoices.filter((i) => i.campaign === meta.id) ?? [];
-  const donations = state?.donations.filter((d) => d.campaign === meta.id) ?? [];
-  const view = c ?? { raised: 0, goal: meta.goalUsd, spent: 0 };
+  const c = s?.campaigns.find((x) => x.id === meta.id);
 
   return (
     <>
+      <div className="testnet-banner"><b>Test ağı.</b> Gerçek para yok, tutarlar test dolarıdır. Platform ücreti %0.</div>
       <section className="c-head">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={meta.photo} alt="" />
@@ -32,6 +25,7 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
           <div className="row wrap">
             {meta.urgent && <span className="chip urgent">Acil</span>}
             <span className="chip">{CATEGORIES[meta.category].icon} {CATEGORIES[meta.category].label}</span>
+            <span className="chip">{c?.zakatEligible ? "Zekât kabul eder" : "Sadaka (zekât kabul etmez)"}</span>
             <span className="chip">{meta.location}</span>
           </div>
           <h1>{meta.title}</h1>
@@ -43,130 +37,51 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
         <div className="grid">
           <div className="card pad grid" style={{ gap: 16 }}>
             <p style={{ margin: 0, fontSize: 16 }}>{meta.blurb}</p>
-            <Progress c={view} />
-            <div className="row wrap" style={{ gap: 28 }}>
-              <div className="stat"><b>{usd(view.raised)}</b><span>toplandı</span></div>
-              <div className="stat"><b>{usd(view.spent)}</b><span>tedarikçilere ödendi</span></div>
-              <div className="stat"><b>{usd(view.raised - view.spent)}</b><span>kilitli hesapta bekliyor</span></div>
-              <div className="stat"><b>{donations.length}</b><span>bağış</span></div>
-            </div>
+            {c ? <EscrowStats c={c} /> : <div className="note">Yükleniyor…</div>}
           </div>
 
-          <InkindSection campaign={meta.id} />
-
-          <div className="card pad">
-            <div className="row between" style={{ marginBottom: 6 }}>
-              <h2 style={{ fontSize: 19 }}>Para nereye harcandı?</h2>
-              <Link href="/review" className="btn ghost sm">Faturaları incele</Link>
+          <div className="card pad grid" style={{ gap: 12 }}>
+            <div className="row between wrap">
+              <h2 style={{ fontSize: 19 }}>Para nereye gidiyor? Aşama aşama</h2>
+              <WalletLine />
             </div>
-            <p className="note" style={{ marginTop: 0 }}>Her ödeme bir faturaya bağlı: yapay zekâ denetim puanı, kimlerin onayladığı ve ödemenin kendisi herkese açık.</p>
-            {invoices.length === 0 && <div className="note">Henüz fatura yok. Paranın tamamı kilitli hesapta bekliyor.</div>}
-            {invoices.map((inv) => (
-              <div className="li" key={inv.pda} style={{ alignItems: "start" }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <b>{inv.description}</b>
-                  <div className="note">
-                    {usd(inv.amount)}
-                    {inv.audited && <> · denetim riski {inv.aiScore}/100</>} · {ago(inv.time)} · <AddrLink addr={inv.pda}>doğrula</AddrLink>
-                  </div>
-                  {inv.audited && (
-                    <details className="audit-more">
-                      <summary>Denetim raporu: neden {inv.aiHeld ? "durduruldu" : "geçti"}?</summary>
-                      <AuditReport inv={inv} compact />
-                    </details>
-                  )}
-                </div>
-                <StatusChip inv={inv} required={c ? requiredApprovals(c, inv) : undefined} />
-              </div>
-            ))}
+            <p className="note" style={{ margin: 0 }}>
+              Her aşama bir tedarikçi teslimatı. Kuruluş faturayı (PDF) ve teslim fotoğrafını yükler; dosyaların hash&apos;i Stellar&apos;a yazılır.
+              Yapay zekâ denetçisi faturayı kurallarla inceler ve gerekçeli işaretler koyar. Ödeme ancak iki bağımsız onaylayıcı kendi cüzdanlarıyla onaylarsa çıkar.
+              Sorun varsa itiraz açılır ve bağımsız hakem karar verir.
+            </p>
+            {c && <Milestones c={c} />}
           </div>
 
-          {c && (
-            <div className="card pad grid" style={{ gap: 10 }}>
-              <h2 style={{ fontSize: 19 }}>Parayı kim harcayabilir?</h2>
-              <div className="note">
-                Tek bir kişi parayı hareket ettiremez. Her ödeme için {c.signers.length} yetkiliden {c.threshold} tanesinin onayı gerekir. Denetim bir faturayı durdurursa {c.signers.length} yetkilinin hepsi onaylamalıdır. Herhangi bir yetkili ödemeyi reddedebilir.
-              </div>
-              {c.signers.map((s, i) => (
-                <div className="row between" key={s}>
-                  <span>{SIGNER_ROLES[i] ?? `Yetkili ${i + 1}`}</span>
-                  <AddrLink addr={s}>doğrula</AddrLink>
-                </div>
+          {s && (
+            <div className="card pad grid" style={{ gap: 8 }}>
+              <h2 style={{ fontSize: 19 }}>Kim ne yapabilir?</h2>
+              <div className="row between"><span>Kuruluş (teslimatı ve kanıtı bildirir)</span><a className="x mono" href={expert("account", s.roles.serviceProviders[0])} target="_blank" rel="noreferrer">{short(s.roles.serviceProviders[0])}</a></div>
+              {s.roles.approvers.map((a, i) => (
+                <div className="row between" key={a}><span>Bağımsız onaylayıcı {i + 1} (onaylar, ödemeyi serbest bırakır, itiraz eder)</span><a className="x mono" href={expert("account", a)} target="_blank" rel="noreferrer">{short(a)}</a></div>
               ))}
-              <div className="row between"><span>Yapay zekâ denetçisi (durdurabilir, ödeme yapamaz)</span><AddrLink addr={c.auditor}>doğrula</AddrLink></div>
-              <div className="row between"><span>Kilitli bağış hesabı</span><AddrLink addr={c.vault}>doğrula</AddrLink></div>
+              <div className="row between"><span>Bağımsız hakem (itirazı çözer, kapanışta iade eder)</span><a className="x mono" href={expert("account", s.roles.disputeResolvers[0])} target="_blank" rel="noreferrer">{short(s.roles.disputeResolvers[0])}</a></div>
+              <div className="row between"><span>Yapay zekâ denetçisi (yalnızca işaretler; para hareket ettiremez)</span><span className="note">rolü yok</span></div>
+              <div className="note">Her aşama {s.approvalsTarget} onay ister. Roller escrow kontratında yazılı; WhiteDon kimsenin yerine imza atmaz.</div>
             </div>
           )}
         </div>
 
         <aside className="stack" style={{ position: "sticky", top: 90 }}>
-          <DonateBox campaignId={meta.id} title={meta.title} />
+          {c && <DonateBox c={c} title={meta.title} />}
+          {c && <CloseCampaign c={c} />}
           <div className="card pad">
             <h3 style={{ fontSize: 16, marginBottom: 6 }}>Son bağışlar</h3>
-            {donations.slice(0, 6).map((d) => (
-              <div className="li" key={d.pda}>
-                <span>{donorTag(d.donor)} <span className="note">· {ago(d.time)}</span></span>
-                <b>{usd(d.amount)}</b>
+            {(c?.escrow?.deposits ?? []).slice(-6).reverse().map((d, i) => (
+              <div className="li" key={i}>
+                <span>Bağışçı #{d.from.slice(1, 5)} {d.tx && <a className="x note" href={expert("tx", d.tx)} target="_blank" rel="noreferrer">✓</a>}</span>
+                <b>{$(d.amount)}</b>
               </div>
             ))}
-            {donations.length === 0 && <div className="note">İlk bağışı sen yap.</div>}
+            {!c?.escrow?.deposits.length && <div className="note">İlk bağışı sen yap.</div>}
           </div>
         </aside>
       </div>
     </>
-  );
-}
-
-function DonateBox({ campaignId, title }: { campaignId: number; title: string }) {
-  const { give, wallet } = useDonor();
-  const { disconnect } = useWallet();
-  const { setVisible } = useWalletModal();
-  const [amount, setAmount] = useState(500);
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; text: string; sig?: string } | null>(null);
-
-  async function donate() {
-    setBusy(true);
-    setResult(null);
-    try {
-      const sig = await give([{ campaignId, amount: fromTl(amount) }]);
-      setResult({ ok: true, text: `Teşekkürler! ${usd(fromTl(amount))} bağışın ${title} için kilitli hesaba ulaştı. Makbuzun Bağışlarım sayfasında.`, sig });
-    } catch (e) {
-      setResult({ ok: false, text: (e as Error).message });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="card pad grid" style={{ gap: 14 }}>
-      <h3 style={{ fontSize: 18 }}>Bağış yap</h3>
-      <div className="amounts">
-        {PRESETS.map((p) => (
-          <button key={p} className={amount === p ? "on" : ""} onClick={() => setAmount(p)}>₺{p.toLocaleString("tr-TR")}</button>
-        ))}
-      </div>
-      <label className="amt" style={{ width: "100%" }}>₺
-        <input type="number" min={10} step={10} value={amount} onChange={(e) => setAmount(Math.max(10, Number(e.target.value)))} aria-label="Tutar (TL)" />
-      </label>
-      <button className="btn" onClick={donate} disabled={busy}>
-        {busy ? "Bağışın işleniyor…" : `₺${amount.toLocaleString("tr-TR")} bağışla`}
-      </button>
-      {result && (
-        <div className={`verdict ${result.ok ? "fair" : "hold"}`}>
-          {result.text} {result.sig && <TxLink sig={result.sig} label="Makbuzu doğrula" />}
-        </div>
-      )}
-      <div className="note">
-        🔒 Bağışın, fatura denetlenip yetkililer onaylayana kadar kilitli hesapta bekler. Demo sürümü: gerçek ödeme alınmaz.
-      </div>
-      <div className="note" style={{ fontSize: 12 }}>
-        {wallet ? (
-          <>Kendi kripto cüzdanınla bağış yapıyorsun. <button className="x linklike" onClick={() => disconnect()}>Cüzdansız devam et</button></>
-        ) : (
-          <>Kripto cüzdanın varsa <button className="x linklike" onClick={() => setVisible(true)}>onunla da bağış yapabilirsin</button>.</>
-        )}
-      </div>
-    </div>
   );
 }

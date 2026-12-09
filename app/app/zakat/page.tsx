@@ -10,12 +10,15 @@ import {
 } from "@/lib/stellar";
 import { addDemoTrustlines, invoke, useStellarWallet } from "@/lib/useStellarWallet";
 import type { GoldPrice, WalletView } from "@/lib/stellarServer";
+import { useCampaigns } from "@/lib/useCampaigns";
 
 const $ = (n: number, d = 2) => "$" + n.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
-const escrowFor = (id: number) => (SCFG.campaignEscrows as Record<string, string>)[String(id)] ?? SCFG.accounts.org;
 
 export default function ZakatWallet() {
   const { address, connect, disconnect } = useStellarWallet();
+  const cs = useCampaigns();
+  // zakat goes straight into the campaign's Trustless Work escrow; org account only until it exists
+  const escrowFor = (id: number) => cs?.campaigns.find((c) => c.id === id)?.contractId ?? SCFG.accounts.org;
   const [price, setPrice] = useState<GoldPrice | null>(null);
   const [w, setW] = useState<WalletView | null>(null);
   const [now, setNow] = useState(() => Date.now() / 1000);

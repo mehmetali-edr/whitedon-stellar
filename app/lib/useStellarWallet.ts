@@ -52,6 +52,14 @@ export async function signAndSend(unsignedXdr: string) {
   return submitSigned(signedTxXdr);
 }
 
+/** Signs only (the caller submits, e.g. through Trustless Work's send endpoint). */
+export async function signOnly(unsignedXdr: string) {
+  if (!address) throw new Error("Önce cüzdanını bağla.");
+  const k = await getKit();
+  const { signedTxXdr } = await k.signTransaction(unsignedXdr, { networkPassphrase: PASSPHRASE, address });
+  return signedTxXdr;
+}
+
 /** Calls a contract method as the connected wallet (one signature). */
 export async function invoke(contractId: string, method: string, args: xdrArgs) {
   if (!address) throw new Error("Önce cüzdanını bağla.");

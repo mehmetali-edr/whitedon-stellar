@@ -1,0 +1,43 @@
+// Organisation uploads an invoice PDF or a delivery photo for a milestone.
+import { NextResponse } from "next/server";
+import { addEvidence, listEvidence, type InvoiceLine } from "@/lib/evidence";
+import { PLANS } from "@/lib/milestones";
+
+const MAX = 8 * 1024 * 1024;
+const OK_MIME = /^(application\/pdf|image\/(jpeg|png|webp|heic))$/;
+
+export async function GET() {
+  return NextResponse.json({ evidence: await listEvidence() });
+}
+
+export async function POST(req: Request) {
+  try {
+    const fd = await req.formData();
+    const file = fd.get("file");
+    const campaign = Number(fd.get("campaign"));
+    const milestone = Number(fd.get("milestone"));
+    const kind = fd.get("kind") === "delivery" ? "delivery" : "invoice";
+    if (!(file instanceof File)) return NextResponse.json({ error: "Dosya yok" }, { status: 400 });
+    if (file.size > MAX) return NextResponse.json({ error: "Dosya 8 MB'tan büyük" }, { status: 400 });
+    if (!OK_MIME.test(file.type)) return NextResponse.json({ error: "Yalnızca PDF veya fotoğraf" }, { status: 400 });
+    if (!PLANS[campaign]?.[milestone]) return NextResponse.json({ error: "Bilinmeyen aşama" }, { status: 400 });
+    if (kind === "invoice" && file.type !== "application/pdf") return NextResponse.json({ error: "Fatura PDF olmalı" }, { status: 400 });
+    let line: InvoiceLine | undefined;
+    if (kind === "invoice") {
+      line = {
+        qty: Math.max(0, Math.round(Number(fd.get("qty")))),
+        item: String(fd.get("item") ?? "").slice(0, 60),
+        unit: Math.max(0, Number(fd.get("unit"))),
+        supplier: Number(fd.get("supplier") ?? -1),
+        vkn: String(fd.get("vkn") ?? "").replace(/\D/g, "").slice(0, 11),
+        invoiceNo: String(fd.get("invoiceNo") ?? "").trim().slice(0, 30),
+        date: String(fd.get("date") ?? "").slice(0, 10),
+      };
+      if (!line.qty || !line.unit || !line.item) return NextResponse.json({ error: "Adet, kalem ve birim fiyat gerekli" }, { status: 400 });
+    }
+    const ev = await addEvidence({ campaign, milestone, kind, name: file.name, mime: file.type, bytes: Buffer.from(await file.arrayBuffer()), line });
+    return NextResponse.json({ evidence: ev });
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message }, { status: 400 });
+  }
+}

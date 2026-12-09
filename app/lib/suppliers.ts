@@ -1,10 +1,11 @@
 // Registered suppliers (demo data) and Turkish tax-number checks. Shared by
 // the browser (invoice form) and the server (Auditor).
-import cfg from "./chain-config.json";
+import scfg from "./stellar-config.json";
+const cfg = { suppliers: [scfg.accounts.supplier1, scfg.accounts.supplier2, scfg.accounts.supplier3] };
 
 export type Supplier = { key: string; name: string; vkn: string; city: string; since: number; sectors: string[] };
 
-/** Index = position in chain-config suppliers (the payee keys). */
+/** Index = supplier1..3 testnet accounts (the milestone receivers). */
 export const SUPPLIERS: Supplier[] = [
   { key: cfg.suppliers[0], name: "Kuzey Tekstil ve Hijyen Ltd.", vkn: "4820193752", city: "Kayseri", since: 2012, sectors: ["textile", "hygiene"] },
   { key: cfg.suppliers[1], name: "Anadolu Gıda Dağıtım A.Ş.", vkn: "7345210985", city: "Malatya", since: 2009, sectors: ["food", "hygiene"] },
