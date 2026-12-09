@@ -2,7 +2,7 @@
 // helpers as the browser (lib/stellar.ts) and the app's faucet API. The local key below
 // stands in for Freighter. Run with the dev server up:  npx tsx scripts/e2e-zakat.mts
 import { Asset, Horizon, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
-import { HORIZON, NISAB_GOLD_G, PASSPHRASE, SCFG, TUSDC, TXAU, ZAKAT_ID, a, buildCall, readContract, submitSigned, toUnits } from "../lib/stellar";
+import { HORIZON, NISAB_GOLD_G, PASSPHRASE, SCFG, USDC, TXAU, ZAKAT_ID, a, buildCall, readContract, submitSigned, toUnits } from "../lib/stellar";
 
 const APP = process.env.APP ?? "http://127.0.0.1:3500";
 const kp = Keypair.random();
@@ -21,22 +21,22 @@ console.log("faucet 1:", await faucet());
 const acct = await new Horizon.Server(HORIZON).loadAccount(me);
 const trust = new TransactionBuilder(acct, { fee: "10000", networkPassphrase: PASSPHRASE })
   .addOperation(Operation.changeTrust({ asset: new Asset("TXAU", TXAU.issuer) }))
-  .addOperation(Operation.changeTrust({ asset: new Asset("TUSDC", TUSDC.issuer) }))
+  .addOperation(Operation.changeTrust({ asset: new Asset("USDC", USDC.issuer) }))
   .setTimeout(120).build();
 trust.sign(kp);
 await new Horizon.Server(HORIZON).submitTransaction(trust);
 console.log("faucet 2:", await faucet());
 const { price, wallet: w } = await wallet();
-const net = w.txau * price.usdPerGram + w.tusdc;
+const net = w.txau * price.usdPerGram + w.usdc;
 const nisab = NISAB_GOLD_G * price.usdPerGram;
-console.log({ gold: w.txau, cash: w.tusdc, gram: price.usdPerGram.toFixed(2), net: net.toFixed(2), nisab: nisab.toFixed(2) });
+console.log({ gold: w.txau, cash: w.usdc, gram: price.usdPerGram.toFixed(2), net: net.toFixed(2), nisab: nisab.toFixed(2) });
 console.log("start_hawl (Shafii):", (await call("start_hawl", [a.addr(me), a.u32(1), a.i128(toUnits(net)), a.i128(toUnits(nisab))])).hash);
 const left = Number(await readContract(ZAKAT_ID, "seconds_left", [a.addr(me)]));
 console.log("waiting", left + 8, "s");
 await new Promise((r) => setTimeout(r, (left + 8) * 1000));
 const due = Math.floor(net * 0.025 * 100) / 100;
 const r = await call("pay_zakat", [
-  a.addr(me), a.addr(TUSDC.sac),
+  a.addr(me), a.addr(USDC.sac),
   a.splits([
     { to: SCFG.accounts.org, amount: Math.round(due * 0.6 * 100) / 100, kind: 0 },
     { to: SCFG.accounts.signer1, amount: Math.round((due - Math.round(due * 0.6 * 100) / 100) * 100) / 100, kind: 0 },

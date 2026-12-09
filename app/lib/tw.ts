@@ -1,30 +1,41 @@
-// Trustless Work (milestone escrow) on the server: builds unsigned XDR with the
-// official SDK. Signing always happens in the role holder's own wallet; this
-// module never signs for approvers, release signers or the dispute resolver.
+// Trustless Work (milestone escrow) on the server, testnet REST API (dev.api.trustlesswork.com).
+// The API builds unsigned XDR; the role holder's own wallet signs it; we pass the signed XDR
+// back to /helper/send-transaction. This module never signs for approvers, release signers
+// or the dispute resolver.
 import "server-only";
-import { TrustlessWorkClient, development, formatApiErrorMessage } from "@trustless-work/escrow-js";
-import type { MultiReleaseMilestone } from "@trustless-work/escrow-js/types";
-import { TUSDC } from "./stellar";
-import { APPROVALS_TARGET, PLANS, ROLES, STATUS } from "./milestones";
+import { USDC, a, fromUnits, readContract } from "./stellar";
+import { PLANS, ROLES, STATUS } from "./milestones";
 import { CAMPAIGNS } from "./catalog";
 import { store, update } from "./store";
 import scfg from "./stellar-config.json";
 
-export const TW_URL = process.env.TRUSTLESS_WORK_API_URL || development;
-export const twReady = () => !!process.env.TRUSTLESS_WORK_API_KEY;
-let client: TrustlessWorkClient | null = null;
-export function tw() {
+export const TW_URL = process.env.TRUSTLESS_WORK_API_URL || "https://dev.api.trustlesswork.com";
+export const twReady = () => !!process.env.TRUSTLESS_WORK_API_KEY?.trim();
+const T = "multi-release";
+
+async function call<R = Record<string, unknown>>(method: "GET" | "POST", path: string, body?: Record<string, unknown>): Promise<R> {
   if (!twReady()) throw new Error("Trustless Work API anahtarı yok (app/.env.local içinde TRUSTLESS_WORK_API_KEY).");
-  client ??= new TrustlessWorkClient({ baseURL: TW_URL, apiKey: process.env.TRUSTLESS_WORK_API_KEY, timeoutMs: 30_000 });
-  return client;
-}
-export const twError = (e: unknown) => {
+  const url = new URL(TW_URL + path);
+  if (method === "GET" && body) for (const [k, v] of Object.entries(body)) url.searchParams.set(k, String(v));
+  const r = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json", "x-api-key": process.env.TRUSTLESS_WORK_API_KEY!.trim() },
+    body: method === "POST" ? JSON.stringify(body ?? {}) : undefined,
+    cache: "no-store",
+    signal: AbortSignal.timeout(45_000),
+  });
+  const text = await r.text();
+  let j: unknown = text;
   try {
-    return formatApiErrorMessage(e as never) || (e as Error).message;
-  } catch {
-    return (e as Error).message ?? String(e);
+    j = JSON.parse(text);
+  } catch {}
+  if (!r.ok) {
+    const m = (j as { message?: unknown })?.message;
+    throw new Error(`Trustless Work ${r.status}: ${Array.isArray(m) ? m.join("; ") : typeof m === "string" ? m : text.slice(0, 300)}`);
   }
-};
+  return j as R;
+}
+export const twError = (e: unknown) => (e as Error)?.message ?? String(e);
 
 // ---------------------------------------------------------------- escrow ids per campaign
 type EscrowMap = Record<string, string>;
@@ -41,18 +52,18 @@ export function deployPayload(campaign: number) {
   const plan = PLANS[campaign];
   if (!meta || !plan) throw new Error("Bilinmeyen kampanya");
   return {
-    signer: ROLES.admin,
+    signer: ROLES.serviceProvider,
     engagementId: `whitedon-${meta.slug}`,
     title: `WhiteDon · ${meta.title}`.slice(0, 80),
-    description: `${meta.org} · ${meta.location}. Funds are released per delivery after two independent approvals.`,
+    description: `${meta.org} · ${meta.location}. Each delivery is paid only after the approver and a different release signer sign.`,
     platformFee: 0,
     roles: ROLES,
-    milestones: plan.map((m) => ({ description: m.description, status: STATUS.pending, approvalsTarget: APPROVALS_TARGET, amount: m.amount, receiver: m.receiver })),
-    trustline: { contractId: TUSDC.sac, symbol: "TUSDC" },
+    milestones: plan.map((m) => ({ description: m.description, amount: m.amount, receiver: m.receiver })),
+    trustline: { address: USDC.issuer, symbol: USDC.code },
   };
 }
 
-// ---------------------------------------------------------------- reads (cached briefly)
+// ---------------------------------------------------------------- reads
 export type MilestoneView = {
   index: number;
   description: string;
@@ -60,13 +71,14 @@ export type MilestoneView = {
   receiver: string;
   status: string;
   evidence: string;
-  approvals: { count: number; target: number; by: string[] };
+  approved: boolean;
   released: boolean;
-  dispute: { open: boolean; reason: string; resolved: boolean } | null;
+  disputed: boolean;
+  resolved: boolean;
+  disputeReason: string;
 };
 export type EscrowView = {
   contractId: string;
-  status: string;
   balance: number;
   deposited: number;
   released: number;
@@ -75,33 +87,52 @@ export type EscrowView = {
   events: { kind: string; actor: string | null; tx: string; at: string }[];
 };
 
-const num = (v: unknown) => Number(v ?? 0) || 0;
+type RawMilestone = { description: string; amount: number | string; receiver: string; status?: string; evidence?: string; approved?: boolean; flags?: { approved?: boolean; released?: boolean; disputed?: boolean; resolved?: boolean } };
+type RawEscrow = { contractId?: string; balance?: number | string; milestones: RawMilestone[] };
+
+/** Our own action log (who did what, which tx), kept off chain for the feed and deposits list. */
+export type TwLog = { campaign: number; contractId: string; action: string; actor: string; tx: string; at: number; amount?: number; index?: number; reason?: string };
+export const readLog = async () => (await store.get<TwLog[]>("twlog")) ?? [];
+export const addLog = (l: TwLog) => update<TwLog[]>("twlog", [], (a) => void a.push(l));
+
 const cache = new Map<string, { at: number; v: EscrowView }>();
 export async function getEscrow(contractId: string, maxAgeMs = 8000): Promise<EscrowView> {
   const c = cache.get(contractId);
   if (c && Date.now() - c.at < maxAgeMs) return c.v;
   try {
-    const r = tw().rest;
-    const [detail, ms, fin] = await Promise.all([r.getEscrow(contractId), r.getEscrowMilestones(contractId), r.getEscrowsFinancial([contractId]).then((x) => (Array.isArray(x) ? x[0] : (x as { data?: unknown[] }).data?.[0]) ?? null).catch(() => null)]);
-    const v: EscrowView = {
-      contractId,
-      status: detail.escrow.status,
-      balance: num(detail.escrow.balance),
-      deposited: num((fin as { totalDeposited?: string } | null)?.totalDeposited ?? detail.deposits.reduce((s, d) => s + num(d.amount), 0)),
-      released: num((fin as { totalReleased?: string } | null)?.totalReleased),
-      deposits: detail.deposits.map((d) => ({ from: d.fromAddress, amount: num(d.amount), tx: d.txHash, at: d.ledgerClosedAt })),
-      milestones: (ms.milestones as MultiReleaseMilestone[]).map((m, index) => ({
+    const [raw, bal] = await Promise.all([
+      call<RawEscrow[]>("GET", "/helper/get-escrow-by-contract-ids", { "contractIds[]": contractId, validateOnChain: true }),
+      // the balance is read straight from the USDC contract, not from the API
+      readContract<bigint>(USDC.sac, "balance", [a.addr(contractId)]).catch(() => null),
+    ]);
+    const e = Array.isArray(raw) ? raw[0] : (raw as RawEscrow);
+    const log = (await readLog()).filter((l) => l.contractId === contractId);
+    const deposits = log.filter((l) => l.action === "fund").map((l) => ({ from: l.actor, amount: l.amount ?? 0, tx: l.tx, at: new Date(l.at * 1000).toISOString() }));
+    const milestones: MilestoneView[] = (e?.milestones ?? []).map((m, index) => {
+      const f = m.flags ?? {};
+      const disputeLog = log.filter((l) => l.action === "dispute" && l.index === index).at(-1);
+      return {
         index,
         description: m.description,
-        amount: num(m.amount),
+        amount: Number(m.amount) || 0,
         receiver: m.receiver,
         status: m.status ?? "",
         evidence: m.evidence ?? "",
-        approvals: { count: m.approvals?.approvalCount ?? 0, target: m.approvals?.target ?? m.approvalsTarget ?? 1, by: m.approvals?.approvedBy ?? [] },
-        released: !!m.released,
-        dispute: m.dispute ? { open: m.dispute.isDisputed && !m.dispute.resolved, reason: m.dispute.reason, resolved: m.dispute.resolved } : null,
-      })),
-      events: detail.events.map((e) => ({ kind: e.kind, actor: e.actor, tx: e.txHash, at: e.ledgerClosedAt })),
+        approved: !!(f.approved ?? m.approved),
+        released: !!f.released,
+        disputed: !!f.disputed,
+        resolved: !!f.resolved,
+        disputeReason: disputeLog?.reason ?? "",
+      };
+    });
+    const v: EscrowView = {
+      contractId,
+      balance: bal !== null ? fromUnits(bal) : Number(e?.balance ?? 0) || 0,
+      deposited: deposits.reduce((s, d) => s + d.amount, 0),
+      released: milestones.filter((m) => m.released).reduce((s, m) => s + m.amount, 0),
+      deposits,
+      milestones,
+      events: log.filter((l) => l.action !== "fund").map((l) => ({ kind: l.action, actor: l.actor, tx: l.tx, at: new Date(l.at * 1000).toISOString() })),
     };
     cache.set(contractId, { at: Date.now(), v });
     return v;
@@ -113,47 +144,56 @@ export async function getEscrow(contractId: string, maxAgeMs = 8000): Promise<Es
 export const invalidateEscrow = (id?: string) => (id ? cache.delete(id) : cache.clear());
 
 // ---------------------------------------------------------------- operate: unsigned XDR for the caller's wallet
+type Dist = { address: string; amount: number }[];
 export type TwAction =
   | { action: "fund"; contractId: string; signer: string; amount: number }
   | { action: "deliver"; contractId: string; signer: string; index: number; evidence: string }
   | { action: "approve"; contractId: string; signer: string; index: number }
   | { action: "release"; contractId: string; signer: string; index: number }
   | { action: "dispute"; contractId: string; signer: string; index: number; reason: string }
-  | { action: "resolve"; contractId: string; signer: string; index: number; distributions: { address: string; amount: number }[] }
-  | { action: "withdraw"; contractId: string; signer: string; distributions: { address: string; amount: number }[] };
+  | { action: "resolve"; contractId: string; signer: string; index: number; distributions: Dist }
+  | { action: "withdraw"; contractId: string; signer: string; distributions: Dist };
 
 export async function build(a: TwAction): Promise<string> {
-  const r = tw().rest;
-  const T = "multi-release" as const;
-  let out: { unsignedXdr: string };
+  const P = `/escrow/${T}`;
+  const i = "index" in a ? String(a.index) : "";
+  let r: { unsignedTransaction?: string };
   switch (a.action) {
     case "fund":
-      out = await r.fundEscrow({ contractId: a.contractId, signer: a.signer, amount: a.amount }, T);
+      r = await call("POST", `${P}/fund-escrow`, { contractId: a.contractId, signer: a.signer, amount: a.amount });
       break;
     case "deliver":
-      out = await r.changeMilestoneStatus({ contractId: a.contractId, serviceProvider: a.signer, updates: [{ index: a.index, newStatus: STATUS.delivered, newEvidence: a.evidence }] }, T);
+      r = await call("POST", `${P}/change-milestone-status`, { contractId: a.contractId, milestoneIndex: i, newStatus: STATUS.delivered, newEvidence: a.evidence, serviceProvider: a.signer });
       break;
     case "approve":
-      out = await r.approveMilestones({ contractId: a.contractId, approver: a.signer, milestoneIndexes: [a.index] }, T);
+      r = await call("POST", `${P}/approve-milestone`, { contractId: a.contractId, milestoneIndex: i, approver: a.signer });
       break;
     case "release":
-      out = await r.releaseMilestones({ contractId: a.contractId, releaseSigner: a.signer, milestoneIndexes: [a.index] });
+      r = await call("POST", `${P}/release-milestone-funds`, { contractId: a.contractId, milestoneIndex: i, releaseSigner: a.signer });
       break;
     case "dispute":
-      out = await r.disputeMilestones({ contractId: a.contractId, signer: a.signer, reason: a.reason, milestoneIndexes: [a.index] });
+      r = await call("POST", `${P}/dispute-milestone`, { contractId: a.contractId, milestoneIndex: i, signer: a.signer });
       break;
     case "resolve":
-      out = await r.resolveDispute({ contractId: a.contractId, disputeResolver: a.signer, distributions: a.distributions, milestoneIndexes: [a.index] }, T);
+      r = await call("POST", `${P}/resolve-milestone-dispute`, { contractId: a.contractId, milestoneIndex: i, disputeResolver: a.signer, distributions: a.distributions });
       break;
     case "withdraw":
-      out = await r.withdrawRemainingFunds({ contractId: a.contractId, disputeResolver: a.signer, distributions: a.distributions }, T);
+      r = await call("POST", `${P}/withdraw-remaining-funds`, { contractId: a.contractId, disputeResolver: a.signer, distributions: a.distributions });
       break;
   }
-  return out.unsignedXdr;
+  if (!r.unsignedTransaction) throw new Error("Trustless Work işlem döndürmedi");
+  return r.unsignedTransaction;
+}
+
+export async function deployXdr(campaign: number) {
+  const r = await call<{ unsignedTransaction?: string }>("POST", `/deployer/${T}`, deployPayload(campaign));
+  if (!r.unsignedTransaction) throw new Error("Trustless Work deploy işlemi döndürmedi");
+  return r.unsignedTransaction;
 }
 
 export async function send(signedXdr: string) {
-  const r = await tw().rest.sendTransaction(signedXdr);
-  invalidateEscrow(r.contractId);
+  const r = await call<{ status: string; message?: string; contractId?: string; escrow?: { contractId?: string } }>("POST", "/helper/send-transaction", { signedXdr });
+  if (r.status && r.status !== "SUCCESS") throw new Error("Trustless Work: " + (r.message ?? r.status));
+  invalidateEscrow();
   return r;
 }

@@ -20,8 +20,7 @@ export type CampaignStellar = {
 };
 export type CampaignsState = {
   campaigns: CampaignStellar[];
-  roles: { approvers: string[]; serviceProviders: string[]; platform: string; releaseSigners: string[]; disputeResolvers: string[]; admin: string; observers: string[] };
-  approvalsTarget: number;
+  roles: { approver: string; serviceProvider: string; platformAddress: string; releaseSigner: string; disputeResolver: string };
   twReady: boolean;
   ipfsReady: boolean;
   storage: "file" | "upstash";
@@ -62,7 +61,7 @@ export async function twAct(body: Record<string, unknown> & { action: string; co
   const b = await fetch("/api/tw/build", { method: "POST", body: JSON.stringify(body) }).then((r) => r.json());
   if (b.error) throw new Error(b.error);
   const signedXdr = await signOnly(b.unsignedXdr);
-  const s = await fetch("/api/tw/send", { method: "POST", body: JSON.stringify({ signedXdr, ...extra }) }).then((r) => r.json());
+  const s = await fetch("/api/tw/send", { method: "POST", body: JSON.stringify({ signedXdr, ...extra, log: { action: body.action, contractId: body.contractId, actor: body.signer, amount: body.amount, index: body.index, reason: body.reason } }) }).then((r) => r.json());
   if (s.error) throw new Error(s.error);
   await load();
   return { hash: s.txHash as string };

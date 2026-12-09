@@ -1,7 +1,7 @@
 // Campaigns with their Trustless Work escrow (if deployed), milestones and evidence.
 import { NextResponse } from "next/server";
 import { CAMPAIGNS, zakatEligible } from "@/lib/catalog";
-import { PLANS, ROLES, APPROVALS_TARGET } from "@/lib/milestones";
+import { PLANS, ROLES } from "@/lib/milestones";
 import { escrowIds, getEscrow, twReady, twError, type EscrowView } from "@/lib/tw";
 import { ipfsReady, listEvidence } from "@/lib/evidence";
 import { store } from "@/lib/store";
@@ -35,5 +35,5 @@ export async function GET() {
       };
     })
   );
-  return NextResponse.json({ campaigns, roles: ROLES, approvalsTarget: APPROVALS_TARGET, twReady: twReady(), ipfsReady: ipfsReady(), storage: store.kind });
+  return NextResponse.json({ campaigns, roles: ROLES, twReady: twReady(), ipfsReady: ipfsReady(), storage: store.kind });
 }

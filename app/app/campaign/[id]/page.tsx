@@ -56,13 +56,12 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
           {s && (
             <div className="card pad grid" style={{ gap: 8 }}>
               <h2 style={{ fontSize: 19 }}>Kim ne yapabilir?</h2>
-              <div className="row between"><span>Kuruluş (teslimatı ve kanıtı bildirir)</span><a className="x mono" href={expert("account", s.roles.serviceProviders[0])} target="_blank" rel="noreferrer">{short(s.roles.serviceProviders[0])}</a></div>
-              {s.roles.approvers.map((a, i) => (
-                <div className="row between" key={a}><span>Bağımsız onaylayıcı {i + 1} (onaylar, ödemeyi serbest bırakır, itiraz eder)</span><a className="x mono" href={expert("account", a)} target="_blank" rel="noreferrer">{short(a)}</a></div>
-              ))}
-              <div className="row between"><span>Bağımsız hakem (itirazı çözer, kapanışta iade eder)</span><a className="x mono" href={expert("account", s.roles.disputeResolvers[0])} target="_blank" rel="noreferrer">{short(s.roles.disputeResolvers[0])}</a></div>
+              <div className="row between"><span>Kuruluş (teslimatı ve kanıtı bildirir)</span><a className="x mono" href={expert("account", s.roles.serviceProvider)} target="_blank" rel="noreferrer">{short(s.roles.serviceProvider)}</a></div>
+              <div className="row between"><span>Bağımsız onaylayıcı (teslimatı onaylar ya da itiraz eder)</span><a className="x mono" href={expert("account", s.roles.approver)} target="_blank" rel="noreferrer">{short(s.roles.approver)}</a></div>
+              <div className="row between"><span>Ödeme imzacısı (onaydan sonra parayı serbest bırakır)</span><a className="x mono" href={expert("account", s.roles.releaseSigner)} target="_blank" rel="noreferrer">{short(s.roles.releaseSigner)}</a></div>
+              <div className="row between"><span>Bağımsız hakem (itirazı çözer, kapanışta iade eder)</span><a className="x mono" href={expert("account", s.roles.disputeResolver)} target="_blank" rel="noreferrer">{short(s.roles.disputeResolver)}</a></div>
               <div className="row between"><span>Yapay zekâ denetçisi (yalnızca işaretler; para hareket ettiremez)</span><span className="note">rolü yok</span></div>
-              <div className="note">Her aşama {s.approvalsTarget} onay ister. Roller escrow kontratında yazılı; WhiteDon kimsenin yerine imza atmaz.</div>
+              <div className="note">Her ödeme iki farklı kişinin imzasını ister: önce onaylayıcı, sonra ödeme imzacısı. Roller escrow kontratında yazılı; WhiteDon kimsenin yerine imza atmaz.</div>
             </div>
           )}
         </div>

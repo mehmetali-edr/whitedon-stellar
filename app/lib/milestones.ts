@@ -31,24 +31,22 @@ export const PLANS: Record<number, MilestonePlan[]> = {
 };
 
 /**
- * Roles, the same for every demo campaign:
- * - serviceProviders: the organisation, which marks a milestone delivered with its evidence
- * - approvers: two independent signers; each approves with their own wallet (target 2 of 2)
- * - releaseSigners: the same signers (either may release once approvals are in)
- * - disputeResolvers: an independent resolver, not the organisation
- * - platform: WhiteDon admin with a 0% fee
+ * Roles (Trustless Work multi-release escrow), the same for every demo campaign:
+ * - serviceProvider: the organisation; marks a delivery done with its evidence (invoice + photo hashes)
+ * - approver: independent signer 1; approves the delivery with their own wallet
+ * - releaseSigner: independent signer 2; releases the payment with their own wallet
+ *   → no payment leaves the escrow without two different people signing
+ * - disputeResolver: an independent resolver, not the organisation
+ * - platformAddress: WhiteDon admin, platform fee 0%
  * The AI auditor holds no role: it only flags invoices with reasons; humans decide.
  */
 export const ROLES = {
-  approvers: [S.signer1, S.signer2],
-  serviceProviders: [S.org],
-  platform: S.admin,
-  releaseSigners: [S.signer1, S.signer2],
-  disputeResolvers: [S.resolver],
-  admin: S.org,
-  observers: [S.auditor],
+  approver: S.signer1,
+  serviceProvider: S.org,
+  platformAddress: S.platform,
+  releaseSigner: S.signer2,
+  disputeResolver: S.resolver,
 };
-export const APPROVALS_TARGET = 2;
 
 export const ROLE_TR: Record<string, string> = {
   approver: "Onaylayıcı",

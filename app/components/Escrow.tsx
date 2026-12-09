@@ -45,11 +45,11 @@ export function rolesOf(addr: string | null, s: CampaignsState | null) {
   if (!addr || !s) return [] as string[];
   const r = s.roles;
   const out: string[] = [];
-  if (r.serviceProviders.includes(addr)) out.push("serviceProvider");
-  if (r.approvers.includes(addr)) out.push("approver");
-  if (r.releaseSigners.includes(addr)) out.push("releaseSigner");
-  if (r.disputeResolvers.includes(addr)) out.push("disputeResolver");
-  if (r.observers.includes(addr)) out.push("observer");
+  if (r.serviceProvider === addr) out.push("serviceProvider");
+  if (r.approver === addr) out.push("approver");
+  if (r.releaseSigner === addr) out.push("releaseSigner");
+  if (r.disputeResolver === addr) out.push("disputeResolver");
+  if (r.platformAddress === addr) out.push("platform");
   return out;
 }
 
@@ -224,14 +224,13 @@ export function Milestones({ c }: { c: CampaignStellar }) {
         const hasInvoice = ev.some((e) => e.kind === "invoice");
         const hasPhoto = ev.some((e) => e.kind === "delivery");
         const delivered = m?.status === STATUS.delivered;
-        const approvedByMe = !!address && !!m?.approvals.by.includes(address);
-        const approved = !!m && m.approvals.count >= m.approvals.target;
-        const disputed = !!m?.dispute?.open;
+        const approved = !!m?.approved;
+        const disputed = !!m?.disputed && !m?.resolved;
         const chip = m?.released ? <span className="chip ok">Ödendi</span>
           : disputed ? <span className="chip bad">İtirazda</span>
-          : m?.dispute?.resolved ? <span className="chip">Hakem çözdü</span>
-          : approved ? <span className="chip ok">Onaylandı · ödeme bekliyor</span>
-          : delivered ? <span className="chip warn">Onay bekliyor · {m!.approvals.count}/{m!.approvals.target}</span>
+          : m?.resolved ? <span className="chip">Hakem çözdü</span>
+          : approved ? <span className="chip ok">Onaylandı · 2. imza bekliyor</span>
+          : delivered ? <span className="chip warn">Onay bekliyor (1. imza)</span>
           : <span className="chip">Teslimat bekleniyor</span>;
         return (
           <div key={i} className="card pad grid" style={{ gap: 8, boxShadow: "none", border: "1px solid var(--line, #e5e5e5)" }}>
@@ -239,7 +238,7 @@ export function Milestones({ c }: { c: CampaignStellar }) {
               <div><b>{i + 1}. {p.description}</b><div className="note">{$(p.amount)} · alıcı <a className="x mono" href={expert("account", p.receiver)} target="_blank" rel="noreferrer">{p.supplier >= 0 ? SUPPLIERS[p.supplier].name : short(p.receiver)}</a></div></div>
               {chip}
             </div>
-            {disputed && <div className="note">İtiraz gerekçesi: {m!.dispute!.reason}</div>}
+            {disputed && <div className="note">İtiraz gerekçesi: {m!.disputeReason || "belirtilmedi"}</div>}
             {ev.map((e) => <EvidenceItem key={e.id} e={e} />)}
             {!ev.length && <div className="note">Henüz fatura ya da teslim fotoğrafı yok.</div>}
 
@@ -255,7 +254,7 @@ export function Milestones({ c }: { c: CampaignStellar }) {
                     Teslim edildi olarak işaretle
                   </button>
                 )}
-                {can("approver") && delivered && !approvedByMe && !disputed && !m?.released && (
+                {can("approver") && delivered && !approved && !disputed && !m?.released && (
                   <button className="btn sm" disabled={!!busy} onClick={() => run("approve" + i, () => twAct({ action: "approve", contractId: c.contractId!, signer: address, index: i }), "Onayın kendi cüzdanınla zincire yazıldı.")}>Onayla (imza)</button>
                 )}
                 {can("releaseSigner") && approved && !disputed && !m?.released && (
@@ -267,7 +266,7 @@ export function Milestones({ c }: { c: CampaignStellar }) {
                     <button className="btn ghost sm" disabled={!!busy || reason.trim().length < 5} onClick={() => run("dispute" + i, () => twAct({ action: "dispute", contractId: c.contractId!, signer: address, index: i, reason: reason.trim() }), "İtiraz açıldı. Para hakem karar verene kadar kilitli.")}>İtiraz et</button>
                   </span>
                 )}
-                {can("disputeResolver") && disputed && (
+                {can("disputeResolver") && disputed && !m?.resolved && (
                   <>
                     <button className="btn sm" disabled={!!busy} onClick={() => run("res" + i, () => twAct({ action: "resolve", contractId: c.contractId!, signer: address, index: i, distributions: [{ address: p.receiver, amount: p.amount }] }), "Hakem kararı: tedarikçiye ödendi.")}>Hakem: tedarikçiye öde</button>
                     <button className="btn ghost sm" disabled={!!busy} onClick={() => run("res" + i, () => twAct({ action: "resolve", contractId: c.contractId!, signer: address, index: i, distributions: refundSplit(c, p.amount) }), "Hakem kararı: bu aşamanın parası bağışçılara iade edildi.")}>Hakem: bağışçılara iade et</button>

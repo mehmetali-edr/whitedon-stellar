@@ -1,11 +1,14 @@
 "use client";
 import Link from "next/link";
 import { CATEGORIES, metaById, type CampaignMeta } from "@/lib/catalog";
-import { explorer, short, usd, type CampaignView, type InvoiceView } from "@/lib/chain";
+import { expert } from "@/lib/stellar";
+import { usdFmt } from "@/lib/activity";
 
-export function Progress({ c }: { c: Pick<CampaignView, "raised" | "goal" | "spent"> }) {
-  const pct = Math.min(100, (c.raised / c.goal) * 100);
-  const spentPct = Math.min(100, (c.spent / c.goal) * 100);
+type P = { raised: number; goal: number; spent: number };
+
+export function Progress({ c }: { c: P }) {
+  const pct = c.goal ? Math.min(100, (c.raised / c.goal) * 100) : 0;
+  const spentPct = c.goal ? Math.min(100, (c.spent / c.goal) * 100) : 0;
   return (
     <div className="grid" style={{ gap: 8 }}>
       <div className="bar">
@@ -14,16 +17,15 @@ export function Progress({ c }: { c: Pick<CampaignView, "raised" | "goal" | "spe
       </div>
       <div className="row between note">
         <span>
-          <b style={{ color: "var(--text)" }}>{usd(c.raised)}</b> / {usd(c.goal)}
+          <b style={{ color: "var(--text)" }}>{usdFmt(c.raised)}</b> / {usdFmt(c.goal)}
         </span>
-        <span>{usd(c.spent)} harcandı</span>
+        <span>{usdFmt(c.spent)} harcandı</span>
       </div>
     </div>
   );
 }
 
-export function CampaignCard({ meta, c }: { meta: CampaignMeta; c?: CampaignView }) {
-  const view = c ?? { raised: 0, goal: meta.goalUsd, spent: 0 };
+export function CampaignCard({ meta, p }: { meta: CampaignMeta; p: P }) {
   return (
     <Link href={`/campaign/${meta.slug}`} className="card ccard">
       <div className="ph">
@@ -38,42 +40,25 @@ export function CampaignCard({ meta, c }: { meta: CampaignMeta; c?: CampaignView
         <h3>{meta.title}</h3>
         <div className="note">{meta.location} · {meta.org}</div>
         <div style={{ marginTop: "auto" }}>
-          <Progress c={view} />
+          <Progress c={p} />
         </div>
       </div>
     </Link>
   );
 }
 
-export function StatusChip({ inv, required }: { inv: InvoiceView; required?: number }) {
-  if (inv.status === "paid") return <span className="chip ok">Ödendi</span>;
-  if (inv.status === "vetoed") return <span className="chip bad">Reddedildi</span>;
-  if (!inv.audited) return <span className="chip">Denetim bekliyor</span>;
-  if (inv.aiHeld) return <span className="chip bad">Denetimde durduruldu · {inv.approvals.length}/{required ?? "hepsi"}</span>;
-  return <span className="chip warn">Onay bekliyor · {inv.approvals.length}/{required ?? "?"}</span>;
-}
-
 /** Proof stays one click away, but in plain words. */
 export function TxLink({ sig, label = "Doğrula" }: { sig: string; label?: string }) {
   return (
-    <a className="x verify" href={explorer("tx", sig)} target="_blank" rel="noreferrer" title="Bu kaydı bağımsız, herkese açık kayıt defterinde gör">
+    <a className="x verify" href={expert("tx", sig)} target="_blank" rel="noreferrer" title="Bu kaydı herkese açık Stellar kaydında gör">
       ✓ {label}
-    </a>
-  );
-}
-
-/** A receipt number that opens its public record. */
-export function ReceiptLink({ pda, n }: { pda: string; n?: number }) {
-  return (
-    <a className="x" href={explorer("address", pda)} target="_blank" rel="noreferrer" title="Makbuzu herkese açık kayıtta doğrula">
-      {n !== undefined ? `Makbuz #${n}` : `Makbuz ${short(pda).toUpperCase()}`} ✓
     </a>
   );
 }
 
 export function AddrLink({ addr, children }: { addr: string; children: React.ReactNode }) {
   return (
-    <a className="x mono" href={explorer("address", addr)} target="_blank" rel="noreferrer">
+    <a className="x mono" href={expert(addr.startsWith("C") ? "contract" : "account", addr)} target="_blank" rel="noreferrer">
       {children}
     </a>
   );

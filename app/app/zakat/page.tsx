@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CAMPAIGNS, CATEGORIES, zakatEligible } from "@/lib/catalog";
 import {
-  MADHHABS, NISAB_GOLD_G, SCFG, TUSDC, ZAKAT_ID, a, expert, toUnits,
+  MADHHABS, NISAB_GOLD_G, SCFG, USDC, ZAKAT_ID, a, expert, toUnits,
   type Madhhab, type SplitIn,
 } from "@/lib/stellar";
 import { addDemoTrustlines, invoke, useStellarWallet } from "@/lib/useStellarWallet";
@@ -51,7 +51,7 @@ export default function ZakatWallet() {
   // ---- the estimate (this wallet only, plus what the user declares)
   const gram = price?.usdPerGram ?? 0;
   const goldG = w?.txau ?? 0;
-  const cash = w?.tusdc ?? 0;
+  const cash = w?.usdc ?? 0;
   const net = Math.max(0, goldG * gram + cash + outside - debts);
   const nisab = NISAB_GOLD_G * gram;
   const above = nisab > 0 && net >= nisab;
@@ -105,7 +105,7 @@ export default function ZakatWallet() {
         if (r.error) throw new Error(r.error);
       }
       return r.txs?.[0] ? { hash: r.txs[0] } : undefined;
-    }, "Cüzdanına test XLM, 100 g sahte altın (TXAU) ve 1.000 test doları yüklendi.");
+    }, "Cüzdanına test XLM, 100 g sahte altın (TXAU) ve 200 test USDC yüklendi.");
 
   const startHawl = () =>
     run("start", () => invoke(ZAKAT_ID, "start_hawl", [a.addr(address!), a.u32(madhhab), a.i128(toUnits(net)), a.i128(toUnits(nisab))]),
@@ -120,7 +120,7 @@ export default function ZakatWallet() {
   const pay = () => {
     const splits: SplitIn[] = eligible.filter((m) => (plan[m.id] ?? 0) > 0).map((m) => ({ to: escrowFor(m.id), amount: plan[m.id], kind: 0 }));
     if (sadaqah.amount > 0) splits.push({ to: escrowFor(sadaqah.id), amount: sadaqah.amount, kind: 1 });
-    return run("pay", () => invoke(ZAKAT_ID, "pay_zakat", [a.addr(address!), a.addr(TUSDC.sac), a.splits(splits), a.bool(niyyah)]),
+    return run("pay", () => invoke(ZAKAT_ID, "pay_zakat", [a.addr(address!), a.addr(USDC.sac), a.splits(splits), a.bool(niyyah)]),
       `Zekâtın (${$(planZakat)}) tek imzayla ${splits.length} parçaya bölündü ve makbuzu zincire yazıldı.`);
   };
 
@@ -162,11 +162,11 @@ export default function ZakatWallet() {
                 </div>
                 <div className="cards" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
                   <div className="card pad stat" style={{ boxShadow: "none" }}><b>{goldG.toLocaleString("tr-TR")} g</b><span>sahte altın (TXAU) · {$(goldG * gram)}</span></div>
-                  <div className="card pad stat" style={{ boxShadow: "none" }}><b>{$(cash)}</b><span>test doları (TUSDC)</span></div>
+                  <div className="card pad stat" style={{ boxShadow: "none" }}><b>{$(cash)}</b><span>test USDC (Circle testnet)</span></div>
                   <div className="card pad stat" style={{ boxShadow: "none" }}><b>{(w?.xlm ?? 0).toFixed(0)}</b><span>test XLM (işlem ücreti)</span></div>
                 </div>
                 {(!w?.exists || w.txau === null || goldG === 0) && (
-                  <button className="btn ghost" disabled={!!busy} onClick={fund}>{busy === "fund" ? "Yükleniyor…" : "Demo bakiyesi yükle (test XLM + 100 g sahte altın + 1.000 test doları)"}</button>
+                  <button className="btn ghost" disabled={!!busy} onClick={fund}>{busy === "fund" ? "Yükleniyor…" : "Demo bakiyesi yükle (test XLM + 100 g sahte altın + 200 test USDC)"}</button>
                 )}
                 <div className="note">TXAU bir test varlığıdır: 1 TXAU = 1 gram sayılır, gerçek altınla değiştirilemez.</div>
               </>

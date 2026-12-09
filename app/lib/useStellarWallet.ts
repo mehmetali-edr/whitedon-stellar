@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from "react";
 import { Asset, Horizon, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import type { xdr } from "@stellar/stellar-sdk";
-import { HORIZON, PASSPHRASE, TUSDC, TXAU, buildCall, submitSigned } from "./stellar";
+import { HORIZON, PASSPHRASE, USDC, TXAU, buildCall, submitSigned } from "./stellar";
 type xdrArgs = xdr.ScVal[];
 
 type Kit = typeof import("@creit.tech/stellar-wallets-kit/sdk").StellarWalletsKit;
@@ -73,7 +73,7 @@ export async function addDemoTrustlines() {
   const acct = await new Horizon.Server(HORIZON).loadAccount(address);
   const tx = new TransactionBuilder(acct, { fee: "10000", networkPassphrase: PASSPHRASE })
     .addOperation(Operation.changeTrust({ asset: new Asset("TXAU", TXAU.issuer) }))
-    .addOperation(Operation.changeTrust({ asset: new Asset("TUSDC", TUSDC.issuer) }))
+    .addOperation(Operation.changeTrust({ asset: new Asset(USDC.code, USDC.issuer) }))
     .setTimeout(120)
     .build();
   const k = await getKit();

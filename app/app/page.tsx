@@ -1,34 +1,26 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CAMPAIGNS, CATEGORIES, CINE_PHOTO, metaById } from "@/lib/catalog";
-import { usd, donorTag } from "@/lib/chain";
-import { useChain } from "@/lib/useChain";
-import { CampaignCard, ReceiptLink, ago, campaignName } from "@/components/Bits";
-import WalletCard from "@/components/WalletCard";
+import { CAMPAIGNS, CATEGORIES, CINE_PHOTO } from "@/lib/catalog";
+import { useCampaigns } from "@/lib/useCampaigns";
+import { activity, campaignName, progress, totals as sum, usdFmt as usd } from "@/lib/activity";
+import { expert } from "@/lib/stellar";
+import { CampaignCard, ago } from "@/components/Bits";
 import { ActivityFeed, CountUp, LiveTicker, money } from "@/components/Motion";
 
 export default function Home() {
-  const { state, error } = useChain();
+  const state = useCampaigns();
+  const error = null as string | null;
   const [cat, setCat] = useState<number | null>(null);
   const byId = useMemo(() => new Map(state?.campaigns.map((c) => [c.id, c]) ?? []), [state]);
-
-  const totals = useMemo(() => {
-    const cs = state?.campaigns ?? [];
-    return {
-      raised: cs.reduce((a, c) => a + c.raised, 0),
-      spent: cs.reduce((a, c) => a + c.spent, 0),
-      donors: new Set(state?.donations.map((d) => d.donor)).size,
-      held: state?.invoices.filter((i) => i.aiHeld).length ?? 0,
-    };
-  }, [state]);
-
+  const totals = useMemo(() => sum(state), [state]);
   const urgent = [...CAMPAIGNS].reverse().find((m) => m.urgent)!;
-  const urgentView = byId.get(urgent.id);
   const list = CAMPAIGNS.filter((m) => cat === null || m.category === cat).sort((a, b) => Number(b.urgent) - Number(a.urgent));
   const lead = CAMPAIGNS.find((m) => m.id === 1) ?? urgent;
   const featured = [lead, ...CAMPAIGNS.filter((m) => m.id !== lead.id).sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.id - a.id).slice(0, 2)];
-  const lastAudit = state?.invoices.filter((i) => i.note).sort((a, b) => (b.note!.at - a.note!.at))[0];
+  const audits = (state?.campaigns ?? []).flatMap((c) => c.evidence.filter((e) => e.audit).map((e) => ({ e, c }))).sort((a, b) => b.e.at - a.e.at);
+  const lastAudit = audits[0];
+  const recent = activity(state, 40).filter((a) => a.k === "in").slice(0, 6);
 
   return (
     <div className="home-wrap">
@@ -42,7 +34,7 @@ export default function Home() {
           </span>
           <span>
             <b>Yapay zekâ denetçisi aktif <span className="pulse" /></b>
-            <span className="cine-sub">{lastAudit?.note ? `Son kontrol: risk ${lastAudit.note.score}/100 · ${lastAudit.status === "vetoed" ? "reddedildi" : lastAudit.status === "paid" ? "ödendi" : lastAudit.note.hold ? "durduruldu" : "uygun"}` : "Para çıkmadan önce her fatura kontrol edilir"}</span>
+            <span className="cine-sub">{lastAudit ? `Son kontrol: risk ${lastAudit.e.audit!.score}/100 · ${lastAudit.e.audit!.flags.some((f) => f.status === "warn" || f.status === "fail") ? "işaretlendi, onaylayıcılara gitti" : "sorun yok"}` : "Para çıkmadan önce her fatura kontrol edilir"}</span>
           </span>
           <svg className="cine-spark" viewBox="0 0 60 22" aria-hidden><polyline points="0,16 8,14 14,17 20,9 26,13 32,6 38,12 44,4 50,10 60,8" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
         </Link>
@@ -50,8 +42,8 @@ export default function Home() {
           <span className="cine-eyebrow">Birlikte, şeffafça</span>
           <h1>Bağışını yap. Yerine <em>ulaştığını gör.</em></h1>
           <p>
-            Bağışın kimsenin tek başına dokunamayacağı kilitli bir hesapta bekler. Tedarikçiye ödeme, ancak yapay zekâ denetçisi
-            faturayı kontrol edip bağımsız yetkililer onayladıktan sonra yapılır. Her adım herkese açık.
+            Bağışın Stellar üzerindeki bir Trustless Work escrow kontratında bekler; WhiteDon dahil kimse tek başına dokunamaz.
+            Tedarikçiye ödeme, fatura ve teslim fotoğrafı yüklenip iki bağımsız onaylayıcı kendi cüzdanıyla onayladıktan sonra yapılır.
           </p>
           <div className="row wrap" style={{ gap: 14 }}>
             <Link href={`/campaign/${urgent.slug}`} className="btn gold"><span aria-hidden>♥</span> Hemen bağış yap →</Link>
@@ -61,7 +53,7 @@ export default function Home() {
             <span><b>{state ? <CountUp value={totals.raised} format={money} /> : "—"}</b> toplandı</span>
             <span><b>{state ? <CountUp value={totals.spent} format={money} /> : "—"}</b> tedarikçilere ödendi</span>
             <span><b>{state ? <CountUp value={totals.donors} format={(n) => String(Math.round(n))} /> : "—"}</b> bağışçı</span>
-            <span><b>{state ? <CountUp value={totals.held} format={(n) => String(Math.round(n))} /> : "—"}</b> fatura durduruldu</span>
+            <span><b>{state ? <CountUp value={totals.flagged} format={(n) => String(Math.round(n))} /> : "—"}</b> fatura işaretlendi</span>
           </div>
         </div>
         <div className="cine-featured">
@@ -72,10 +64,10 @@ export default function Home() {
           <div className="cine-cards">
             {featured.map((m) => {
               const c = byId.get(m.id);
-              const raised = c?.raised ?? 0;
-              const goal = c?.goal ?? m.goalUsd;
+              const { raised, goal: g } = progress(c);
+              const goal = g || m.goalUsd;
               const status = raised >= goal ? "funded" : m.urgent ? "urgent" : "ongoing";
-              const donors = new Set(state?.donations.filter((d) => d.campaign === m.id).map((d) => d.donor)).size;
+              const donors = new Set(c?.escrow?.deposits.map((d) => d.from)).size;
               return (
                 <Link key={m.id} href={`/campaign/${m.slug}`} className="cine-card">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -98,40 +90,24 @@ export default function Home() {
       </section>
 
       <div className="home-pair">
-        <WalletCard />
+        <Link href="/zakat" className="card pad grid agent-card" style={{ gap: 10 }}>
+          <b>🌙 Zekât cüzdanı</b>
+          <div style={{ fontSize: 14 }}>Altının nisaba ulaştı mı, havl doldu mu? Fiyat Reflector oracle&apos;ından canlı gelir; zekâtını niyetini onaylayarak tek imzayla kampanya escrow&apos;larına bölersin.</div>
+          <span className="chip" style={{ justifySelf: "start" }}>Soroban kontratı · test ağı</span>
+        </Link>
         <Link href="/review" className="card pad grid agent-card" style={{ gap: 10 }}>
           <div className="row" style={{ gap: 10 }}>
             <span className="pulse" />
-            <b>Yapay zekâ denetçisi izliyor</b>
+            <b>Yapay zekâ denetçisi işaretler, insanlar karar verir</b>
           </div>
-          {lastAudit?.note ? (
+          {lastAudit ? (
             <>
-              <div className="note">Son karar · {campaignName(lastAudit.campaign)}</div>
-              {lastAudit.status === "vetoed" ? (
-                <>
-                  <div style={{ fontSize: 14 }}>
-                    {lastAudit.description} faturasını işaretledi (risk {lastAudit.note.score}/100). Yetkililer reddetti, {usd(lastAudit.amount)} kilitli hesapta kaldı.
-                  </div>
-                  <span className="chip bad" style={{ justifySelf: "start" }}>Reddedildi</span>
-                </>
-              ) : lastAudit.status === "paid" ? (
-                <>
-                  <div style={{ fontSize: 14 }}>
-                    {lastAudit.description} faturasını uygun buldu (risk {lastAudit.note.score}/100). Yetkililer onayladı, tedarikçiye {usd(lastAudit.amount)} ödendi.
-                  </div>
-                  <span className="chip ok" style={{ justifySelf: "start" }}>Ödendi</span>
-                </>
-              ) : (
-                <>
-                  <div style={{ fontSize: 14 }}>{lastAudit.note.verdict}</div>
-                  <span className={`chip ${lastAudit.note.hold ? "bad" : "ok"}`} style={{ justifySelf: "start" }}>
-                    Risk {lastAudit.note.score}/100 {lastAudit.note.hold ? "· durduruldu, yetkililer bekleniyor" : "· uygun"}
-                  </span>
-                </>
-              )}
+              <div className="note">Son fatura · {campaignName(lastAudit.c.id)}</div>
+              <div style={{ fontSize: 14 }}>{lastAudit.e.audit!.verdict}</div>
+              <span className={`chip ${lastAudit.e.audit!.score >= 40 ? "bad" : "ok"}`} style={{ justifySelf: "start" }}>Risk {lastAudit.e.audit!.score}/100</span>
             </>
           ) : (
-            <div className="note">Tek bir lira çıkmadan önce her fatura piyasa fiyatlarıyla karşılaştırılır.</div>
+            <div className="note">Her fatura piyasa fiyatı, tedarikçi kaydı, vergi numarası, fatura numarası tekrarı ve aşama tutarıyla karşılaştırılır. Denetçi parayı durduramaz; gerekçesini onaylayıcılara gösterir.</div>
           )}
         </Link>
       </div>
@@ -155,19 +131,19 @@ export default function Home() {
         </div>
       </div>
       <div className="cards">
-        {list.map((m) => <CampaignCard key={m.id} meta={m} c={byId.get(m.id)} />)}
+        {list.map((m) => <CampaignCard key={m.id} meta={m} p={progress(byId.get(m.id))} />)}
       </div>
 
       <section className="trace" id="trace" style={{ marginTop: 40 }}>
         <div>
           <span className="eyebrow" style={{ color: "#cdbdff" }}>Paranın izini sür</span>
           <h2 style={{ fontSize: 28, marginTop: 8 }}>Bağışın nereye gidiyor?</h2>
-          <p>Her bağışa numaralı bir makbuz verilir. Her ödeme bir faturaya, bir denetim puanına ve onu onaylayan kişilere bağlıdır.</p>
+          <p>Her bağış zincirde bir işlemdir. Her ödeme bir teslimata, faturasına, teslim fotoğrafına ve onu onaylayan iki kişiye bağlıdır.</p>
           <div className="flow">
-            <div><i>1</i> Bağışını yaparsın, numaralı makbuzun hemen oluşur.</div>
-            <div><i>2</i> Para, hiçbir kişinin tek başına açamadığı kilitli kampanya hesabında bekler.</div>
-            <div><i>3</i> Yapay zekâ denetçisi her faturayı puanlar, şüpheli olanı durdurur.</div>
-            <div><i>4</i> Bağımsız yetkililer onaylar ya da reddeder. Tedarikçiye ancak o zaman ödeme yapılır.</div>
+            <div><i>1</i> Kendi cüzdanınla bağışlarsın; para doğrudan kampanyanın escrow kontratına gider.</div>
+            <div><i>2</i> Kuruluş teslimatı yapınca faturayı ve fotoğrafı yükler; dosyaların hash&apos;i Stellar&apos;a yazılır.</div>
+            <div><i>3</i> Yapay zekâ denetçisi faturayı kurallarla inceler ve şüpheli noktaları gerekçesiyle işaretler.</div>
+            <div><i>4</i> İki bağımsız onaylayıcı onaylarsa tedarikçiye ödenir; itiraz olursa bağımsız hakem karar verir.</div>
           </div>
         </div>
         <TraceMap />
@@ -181,15 +157,16 @@ export default function Home() {
         <Link href="/ledger" className="btn ghost sm">Açık kayıt</Link>
       </div>
       <div className="card pad">
-        {(state?.donations ?? []).filter((d) => metaById(d.campaign)).slice(0, 6).map((d) => (
-          <div className="li" key={d.pda}>
+        {recent.map((d) => (
+          <div className="li" key={d.id}>
             <div>
-              <b>{usd(d.amount)}</b> · {campaignName(d.campaign)}
-              <div className="note">{donorTag(d.donor)} · {ago(d.time)}</div>
+              <b>{d.title}</b> · {d.sub}
+              <div className="note">{d.who} · {ago(d.t)}</div>
             </div>
-            <ReceiptLink pda={d.pda} n={d.index + 1} />
+            {d.tx && <a className="x verify" href={expert("tx", d.tx)} target="_blank" rel="noreferrer">✓ Doğrula</a>}
           </div>
         ))}
+        {state && !recent.length && <div className="note">Henüz bağış yok. İlk bağışı sen yap.</div>}
         {!state && <div className="note">Kayıtlar yükleniyor…</div>}
       </div>
       </div>
@@ -208,7 +185,7 @@ function TraceMap() {
     }
   const vault = { x: 290, y: 130 };
   return (
-    <svg viewBox="0 0 580 270" role="img" aria-label="Kampanyalar ve kilitli hesaptan akan bağışlar">
+    <svg viewBox="0 0 580 270" role="img" aria-label="Kampanyalar ve escrow kontratlarından akan bağışlar">
       {dots}
       {CAMPAIGNS.map((m) => {
         const x = 20 + (m.pin.x / 100) * 540;
@@ -225,7 +202,7 @@ function TraceMap() {
         );
       })}
       <rect x={vault.x - 34} y={vault.y - 16} width={68} height={32} rx={10} fill="#fff" />
-      <text x={vault.x} y={vault.y + 5} textAnchor="middle" fontSize="12" fontWeight={800} fill="#5a2a10">Kasa</text>
+      <text x={vault.x} y={vault.y + 5} textAnchor="middle" fontSize="12" fontWeight={800} fill="#5a2a10">Escrow</text>
     </svg>
   );
 }

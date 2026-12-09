@@ -1,15 +1,10 @@
 "use client";
 // Small motion pieces: animated aurora background, count-up numbers and a
 // live on-chain ticker. All of them respect prefers-reduced-motion via CSS.
-import { KIND_LABEL } from "@/lib/faith";
 import { useEffect, useRef, useState } from "react";
-import { usd, donorTag } from "@/lib/chain";
-import { useChain } from "@/lib/useChain";
-import { campaignName } from "./Bits";
-import { metaById } from "@/lib/catalog";
+import { activity, usdFmt } from "@/lib/activity";
+import { useCampaigns } from "@/lib/useCampaigns";
 
-/** Only activity for campaigns still listed on the site (removed demo runs stay on the record but not in the feed). */
-const listed = (x: { campaign: number }) => !!metaById(x.campaign);
 
 export function Aurora() {
   return (
@@ -46,8 +41,8 @@ export function Manifesto() {
 
 /** Third column on wide screens: the latest on-chain events as a timeline. */
 export function ActivityFeed() {
-  const { state } = useChain();
-  // re-render every second so "12s ago" keeps ticking
+  const state = useCampaigns();
+  // re-render every few seconds so "12s ago" keeps ticking
   const [now, setNow] = useState(() => Date.now() / 1000);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now() / 1000), 15000);
@@ -55,21 +50,7 @@ export function ActivityFeed() {
   }, []);
   // remember which events were already on screen, to flash the new ones
   const seen = useRef<Set<string> | null>(null);
-  const items = state
-    ? [
-        ...state.donations.filter(listed).slice(0, 14).map((d) => ({ id: d.pda, t: d.time, k: d.kindId > 0 ? "zakat" : "in", title: d.kindId > 0 ? `${usd(d.amount)} ${KIND_LABEL[d.kindId]?.tr ?? "inanç bağışı"}` : `${usd(d.amount)} bağış`, sub: campaignName(d.campaign), who: donorTag(d.donor) })),
-        ...state.invoices.filter(listed).slice(0, 10).map((i) => ({
-          id: i.pda + i.status + i.approvals.length,
-          t: i.time,
-          k: i.status === "paid" ? "paid" : i.status === "vetoed" ? "veto" : i.aiHeld ? "held" : "pending",
-          title: i.status === "paid" ? `${usd(i.amount)} ödendi` : i.status === "vetoed" ? `${usd(i.amount)} reddedildi` : i.aiHeld ? `Denetimde durdu · risk ${i.aiScore}` : "Fatura geldi",
-          sub: i.description,
-          who: campaignName(i.campaign),
-        })),
-      ]
-        .sort((a, b) => b.t - a.t)
-        .slice(0, 16)
-    : [];
+  const items = activity(state, 16);
   const fresh = new Set(seen.current ? items.filter((it) => !seen.current!.has(it.id)).map((it) => it.id) : []);
   useEffect(() => {
     if (state) seen.current = new Set(items.map((it) => it.id));
@@ -142,21 +123,13 @@ export function CountUp({ value, format = (n: number) => n.toLocaleString("tr-TR
   return <span translate="no">{format(Math.max(0, shown))}</span>;
 }
 
-export const money = (n: number) => usd(Math.round(n));
+export const money = (n: number) => usdFmt(Math.round(n));
 
 /** Endless strip of the latest on-chain events. */
 export function LiveTicker() {
-  const { state } = useChain();
+  const state = useCampaigns();
   if (!state) return <div className="ticker skeleton" />;
-  const items = [
-    ...state.donations.filter(listed).slice(0, 8).map((d) => ({ t: d.time, k: "in", text: `${campaignName(d.campaign)} · ${usd(d.amount)}${d.kindId > 0 ? " " + (KIND_LABEL[d.kindId]?.tr ?? "") : " bağış"}`, who: donorTag(d.donor) })),
-    ...state.invoices.filter((i) => i.status !== "pending" && listed(i)).slice(0, 6).map((i) => ({
-      t: i.time,
-      k: i.status === "paid" ? "paid" : "veto",
-      text: i.status === "paid" ? `${usd(i.amount)} ödendi · ${i.description}` : `${usd(i.amount)} reddedildi · ${i.description}`,
-      who: campaignName(i.campaign),
-    })),
-  ].sort((a, b) => b.t - a.t);
+  const items = activity(state, 14).map((a) => ({ k: a.k, text: `${a.title} · ${a.sub}`, who: a.who }));
   const row = items.map((it, n) => (
     <span className={`tick ${it.k}`} key={n}>
       <i />

@@ -2,8 +2,8 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { Horizon, Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { HORIZON, PASSPHRASE, SCFG, TUSDC, TXAU, ZAKAT_ID, GRAMS_PER_OZ, a, buildCall, fromUnits, readContract, toUnits, type Hawl, type ZakatReceipt } from "./stellar";
+import { Asset, Horizon, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { HORIZON, PASSPHRASE, SCFG, USDC, TXAU, ZAKAT_ID, GRAMS_PER_OZ, a, buildCall, fromUnits, readContract, toUnits, type Hawl, type ZakatReceipt } from "./stellar";
 
 const KEYS_FILE = path.resolve(process.cwd(), "..", ".keys", "stellar-secrets.json");
 let secrets: Record<string, string> | null = null;
@@ -51,7 +51,7 @@ export type WalletView = {
   exists: boolean;
   xlm: number;
   txau: number | null; // null = no trustline yet
-  tusdc: number | null;
+  usdc: number | null;
   hawl: Hawl | null;
   secondsLeft: number | null;
   hawlSecs: number;
@@ -59,14 +59,14 @@ export type WalletView = {
 };
 
 export async function walletView(address: string): Promise<WalletView> {
-  const v: WalletView = { address, exists: false, xlm: 0, txau: null, tusdc: null, hawl: null, secondsLeft: null, hawlSecs: SCFG.hawlSecs, receipts: [] };
+  const v: WalletView = { address, exists: false, xlm: 0, txau: null, usdc: null, hawl: null, secondsLeft: null, hawlSecs: SCFG.hawlSecs, receipts: [] };
   try {
     const acct = await horizon().loadAccount(address);
     v.exists = true;
     for (const b of acct.balances) {
       if (b.asset_type === "native") v.xlm = Number(b.balance);
       else if ("asset_code" in b && b.asset_issuer === TXAU.issuer && b.asset_code === "TXAU") v.txau = Number(b.balance);
-      else if ("asset_code" in b && b.asset_issuer === TUSDC.issuer && b.asset_code === "TUSDC") v.tusdc = Number(b.balance);
+      else if ("asset_code" in b && b.asset_issuer === USDC.issuer && b.asset_code === USDC.code) v.usdc = Number(b.balance);
     }
   } catch {
     return v;
@@ -105,14 +105,40 @@ export async function faucet(address: string) {
     if (!r.ok) throw new Error("Friendbot test XLM veremedi, birazdan tekrar dene.");
   }
   const w = await walletView(address);
-  if (w.txau === null || w.tusdc === null) return { step: "trust" as const };
+  if (w.txau === null || w.usdc === null) return { step: "trust" as const };
   if (Date.now() - (given.get(address) ?? 0) < 10 * 60_000) return { step: "done" as const, note: "Bu cüzdana az önce yüklendi." };
   given.set(address, Date.now());
-  // 100 g mock gold + 1,000 test dollars
+  // 100 g mock gold + 200 Circle testnet USDC (bought on the testnet DEX with the admin's friendbot XLM)
   const txs = [];
   if (w.txau < 100) txs.push((await invokeAs("admin", TXAU.sac, "mint", [a.addr(address), a.i128(toUnits(100 - w.txau))])).hash);
-  if (w.tusdc < 1000) txs.push((await invokeAs("admin", TUSDC.sac, "mint", [a.addr(address), a.i128(toUnits(1000 - w.tusdc))])).hash);
+  if (w.usdc < 200) txs.push(await buyUsdcFor(address, Math.round((200 - w.usdc) * 1e7) / 1e7));
   return { step: "done" as const, txs };
+}
+
+/** Admin swaps testnet XLM for Circle testnet USDC on the DEX and sends it to `to`. */
+export async function buyUsdcFor(to: string, amount: number) {
+  const h = horizon();
+  const admin = stellarKey("admin");
+  let acct = await h.loadAccount(admin.publicKey());
+  const xlm = Number(acct.balances.find((b) => b.asset_type === "native")?.balance ?? 0);
+  if (xlm < 1500) {
+    // top up: a fresh friendbot account merged into admin (testnet only)
+    const tmp = Keypair.random();
+    const fb = await fetch(`https://friendbot.stellar.org/?addr=${tmp.publicKey()}`);
+    if (fb.ok) {
+      const t = await h.loadAccount(tmp.publicKey());
+      const merge = new TransactionBuilder(t, { fee: "10000", networkPassphrase: PASSPHRASE }).addOperation(Operation.accountMerge({ destination: admin.publicKey() })).setTimeout(60).build();
+      merge.sign(tmp);
+      await h.submitTransaction(merge);
+      acct = await h.loadAccount(admin.publicKey());
+    }
+  }
+  const tx = new TransactionBuilder(acct, { fee: "10000", networkPassphrase: PASSPHRASE })
+    .addOperation(Operation.pathPaymentStrictReceive({ sendAsset: Asset.native(), sendMax: String(Math.ceil(amount * 2)), destination: to, destAsset: new Asset(USDC.code, USDC.issuer), destAmount: amount.toFixed(7), path: [] }))
+    .setTimeout(60)
+    .build();
+  tx.sign(admin);
+  return (await h.submitTransaction(tx)).hash;
 }
 
 export { PASSPHRASE, TransactionBuilder };
