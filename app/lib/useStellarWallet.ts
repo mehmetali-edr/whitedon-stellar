@@ -96,6 +96,9 @@ function subscribe(f: () => void) {
   return () => subs.delete(f);
 }
 
+/** The connected address outside React (falls back to the saved one before the first render). */
+export const getAddress = () => address ?? (typeof localStorage !== "undefined" ? localStorage.getItem(SAVE) : null);
+
 export function useStellarWallet() {
   const addr = useSyncExternalStore(subscribe, () => address, () => null);
   return { address: addr, connect: connectWallet, disconnect: disconnectWallet };

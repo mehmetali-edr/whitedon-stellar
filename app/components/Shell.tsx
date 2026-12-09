@@ -13,6 +13,7 @@ const NAV = [
   { group: "Give", href: "/", label: "Home", icon: IconHome, tab: "Home" },
   { group: "Give", href: "/#campaigns", label: "Campaigns", icon: IconHeart },
   { group: "Give", href: "/zakat", label: "Zakat wallet", icon: IconMoonStar, tab: "Zakat" },
+  { group: "Give", href: "/goods", label: "Give goods", icon: IconHeart },
   { group: "You", href: "/impact", label: "My donations", icon: IconWallet, tab: "Mine" },
   { group: "Trust", href: "/ledger", label: "Open ledger", icon: IconLedger, tab: "Ledger" },
   { group: "Trust", href: "/review", label: "Invoice review", icon: IconShield },

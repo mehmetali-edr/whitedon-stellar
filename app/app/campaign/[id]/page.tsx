@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CATEGORIES, metaBySlug } from "@/lib/catalog";
 import { expert } from "@/lib/stellar";
 import { useCampaigns } from "@/lib/useCampaigns";
+import { InkindSection } from "@/components/Inkind";
 import { CloseCampaign, DonateBox, EscrowStats, Milestones, WalletLine, $ } from "@/components/Escrow";
 
 const short = (a: string) => a.slice(0, 4) + "…" + a.slice(-4);
@@ -52,6 +53,8 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
             </p>
             {c && <Milestones c={c} />}
           </div>
+
+          <InkindSection campaign={meta.id} />
 
           {s && (
             <div className="card pad grid" style={{ gap: 8 }}>

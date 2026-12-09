@@ -111,3 +111,22 @@ admin, donor, signer1, signer2, auditor, resolver, org. Public addresses: `app/l
 - In-kind donation remains in git history (before `dfb88ae`) and can come back if time allows.
 - `next build` passes. These pages render with no console errors: home, campaign, zakat,
   ledger, signers, review, impact.
+
+### Phase 3 (Dec 9): English, Vercel, demo, in-kind
+- **English UI.** All Turkish text was translated (no language toggle). The six campaign
+  escrows were redeployed with English milestone text (`campaignEscrows`; the Turkish ones are
+  kept under `previousEscrows`).
+- **Vercel.** A new, separate project `whitedon-stellar`: https://whitedon-stellar.vercel.app.
+  - Env vars are set in Vercel, not committed. `STELLAR_KEYS` holds only org and admin.
+  - Without Upstash the store falls back to `/tmp` and is marked "temporary".
+  - The live zakat e2e passed: 188.02 USDC went to escrow 1 and 5 to escrow 4, both recorded.
+- **Demo.** `docs/DEMO.md` has the recording setup, the Freighter role import and the video
+  script. Screenshots are in `docs/screenshots`.
+- **In-kind is back, ported to Stellar** (`/goods`, `/depot`, `/api/inkind`).
+  - Pledges are tied to the donor's wallet address.
+  - The depot receipt and surplus moves are signed by the charity's own wallet. Each is a
+    no-op tx whose memo hash is the SHA-256 of the record. The Solana memo program signed by a
+    server key is gone.
+  - `scripts/inkind-e2e.mts` passed locally. Receipt tx
+    `99b40302…e103`, with memo = record hash, from the org account. The surplus move tx is
+    `9ad7fa82…d5b8`. A donor address acting as the depot is refused.

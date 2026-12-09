@@ -18,6 +18,15 @@ Built for **Build Your Bridge** (Stellar / Rise In), December 2026. Commit `51ef
 earlier Solana version from before the hackathon. Everything after it was written during the
 hackathon (see [STELLAR_PORT.md](STELLAR_PORT.md)).
 
+**Live demo:** https://whitedon-stellar.vercel.app (testnet). Recording guide, video script and
+Freighter setup: [docs/DEMO.md](docs/DEMO.md).
+
+| Zakat wallet | Campaign escrow | Invoice review |
+| --- | --- | --- |
+| ![Zakat](docs/screenshots/zakat.png) | ![Campaign](docs/screenshots/campaign.png) | ![Review](docs/screenshots/review.png) |
+| **Approvals** | **Open ledger** | **Give goods** |
+| ![Approvals](docs/screenshots/signers.png) | ![Ledger](docs/screenshots/ledger.png) | ![Goods](docs/screenshots/goods.png) |
+
 ## Golden path (what the demo shows)
 
 1. **Funded wallet.** The user connects Freighter, xBull, Albedo or another wallet through
@@ -45,6 +54,26 @@ hackathon (see [STELLAR_PORT.md](STELLAR_PORT.md)).
 9. **Dispute resolved on chain.** The approver disputes the flagged milestone. The independent
    resolver then decides on chain: pay the supplier, or refund the donors pro rata. When a
    campaign closes, the resolver returns what is left to the donors.
+
+## In-kind giving (goods instead of money)
+
+Campaigns also list the goods they still need (blankets, tents, books, saplings…).
+
+1. **Pledge.** The donor pledges from their wallet. Before accepting, the auditor checks the
+   need. If the pledge is more than the campaign still needs, it offers to send only the
+   missing amount, or points to another campaign that needs the item.
+2. **Ship.** The donor gets a shipping code to write on the parcel and can add a tracking number.
+3. **Charity-signed receipt.** At the depot the charity enters the code, the count and the
+   condition, and **signs the receipt in its own wallet**.
+   - The receipt is a Stellar transaction from the escrow's service-provider account. Its memo
+     is the SHA-256 of the receipt record.
+   - The server only builds the transaction. It checks that the signer is the charity and that
+     the hash matches.
+4. **Surplus moves on.** Anything over the need is flagged. The charity can move it on to
+   another campaign with a second signed record.
+
+Pages: `/goods` (donor) and `/depot` (charity). The need lists and parcels are kept off chain
+in the app store; only the receipts are on chain.
 
 ## Roles (one multi-release escrow per campaign)
 
@@ -131,9 +160,11 @@ npm run dev                    # http://localhost:3500
   - Pinning the files to IPFS is optional (`PINATA_JWT`).
 - **End-to-end checks.** Run these with the dev server on :3500.
   - `npx tsx scripts/e2e-zakat.mts`: new wallet → faucet → hawl → `pay_zakat` into two escrows → deposits recorded.
-  - `npx tsx scripts/tw-e2e.mts 2`: fund → invoice + photo → deliver → approve (signer1) →
+  - `npx tsx scripts/tw-e2e.mts 5` (add `NO_CLOSE=1` to keep the campaign open): fund → invoice + photo → deliver → approve (signer1) →
     release (signer2) → second delivery → dispute → resolver refund → withdraw what is left.
+  - `npx tsx scripts/inkind-e2e.mts`: over-pledge refused → pledge → ship → charity-signed receipt with surplus → surplus moved on (signed) → wrong signer refused.
   - `npx tsx scripts/tw-setup.mts`: deploys the campaign escrows.
+  - `npx tsx scripts/topup-xlm.mts donor`: tops up a demo account with testnet XLM.
 - **Contract.** Run `cd contracts/zakat && cargo test`. Deploy with `bash scripts/deploy-zakat.sh`.
 
 ## Honest limits
@@ -145,5 +176,8 @@ npm run dev                    # http://localhost:3500
   and the payment, but not the valuation.
 - **Rules-based auditor.** The auditor is a set of rules, not a model, and it only flags. People
   decide.
+- **In-kind is partly off chain.** Need lists and parcels live in the app store. Only the
+  charity-signed receipts and surplus moves are on chain, as memo hashes. Nobody checks what is
+  in a parcel except the charity that signs for it.
 - **Off-chain log.** Dispute reasons and the deposit list come from WhiteDon's own log. The
   money, the milestone flags and the roles are read from the escrow on chain.
