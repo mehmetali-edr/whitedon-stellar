@@ -130,3 +130,12 @@ admin, donor, signer1, signer2, auditor, resolver, org. Public addresses: `app/l
   - `scripts/inkind-e2e.mts` passed locally. Receipt tx
     `99b40302…e103`, with memo = record hash, from the org account. The surplus move tx is
     `9ad7fa82…d5b8`. A donor address acting as the depot is refused.
+- **Hardening (Dec 9, evening).**
+  - Evidence anchors are now signed by the charity's wallet, the same way as in-kind receipts
+    (`lib/proof.ts`). Uploads stay hidden until signed. The app code no longer uses the `org` key.
+  - Per-IP rate limits on the faucet, evidence and in-kind writes.
+  - The auditor moved to the pure module `lib/audit.ts`, with unit tests (`npm test`).
+  - `scripts/demo-reset.mts` gives a clean recording state (fresh escrows via the store's escrow
+    map, cleared log, evidence and parcels).
+  - The live escrow e2e on campaign 5 passed on whitedon-stellar.vercel.app: fund, invoice and
+    photo, deliver, approve, release, then the flagged second invoice was disputed and resolved.

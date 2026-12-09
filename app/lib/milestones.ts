@@ -1,5 +1,5 @@
 // Demo milestone plans: one Trustless Work multi-release escrow per campaign,
-// one milestone per supplier delivery. Amounts are test dollars (TUSDC).
+// one milestone per supplier delivery. Amounts are Circle testnet USDC.
 import scfg from "./stellar-config.json";
 
 const S = scfg.accounts;

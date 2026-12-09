@@ -15,14 +15,24 @@ const post = async (b: object) => {
 };
 const sign = (xdr: string) => { const t = TransactionBuilder.fromXDR(xdr, cfg.networkPassphrase); t.sign(org); return t.toXDR(); };
 
-// Campaign 1 needs 28 more blankets: pledging 40 is refused, the auditor offers 28 + alternatives.
-const over = await post({ action: "check", campaign: 1, item: "Thermal blanket", qty: 40 });
-console.log("check 40 →", over.ok, "|", over.note);
+// Pick an open need, preferably one another campaign also wants (so the surplus has somewhere to go).
+const state = await fetch(APP + "/api/inkind").then((r) => r.json());
+const left0 = (n: { campaign: number; item: string; target: number; received: number }) =>
+  n.target - n.received - state.shipments.filter((s: any) => s.campaign === n.campaign && s.item === n.item && s.status !== "received").reduce((x: number, s: any) => x + s.qty, 0);
+const need = state.needs
+  .filter((n: any) => left0(n) >= 2 && left0(n) <= 600)
+  .map((n: any) => ({ ...n, alt: state.needs.some((m: any) => m.item === n.item && m.campaign !== n.campaign && left0(m) > 20) }))
+  .sort((x: any, y: any) => Number(y.alt) - Number(x.alt) || left0(x) - left0(y))[0];
+if (!need) throw new Error("No open need left; reset the demo data first (scripts/demo-reset.mts).");
+const { campaign: C, item } = need;
+// Pledging more than is needed is refused; the auditor offers the missing amount and alternatives.
+const over = await post({ action: "check", campaign: C, item, qty: left0(need) + 12 });
+console.log("check", left0(need) + 12, "→", over.ok, "|", over.note);
 const left = over.left as number;
-const { shipment } = await post({ action: "pledge", address: donor.publicKey(), campaign: 1, item: "Thermal blanket", qty: left });
+const { shipment } = await post({ action: "pledge", address: donor.publicKey(), campaign: C, item, qty: left });
 console.log("pledged", shipment.code, shipment.qty);
 await post({ action: "ship", address: donor.publicKey(), code: shipment.code, tracking: "TR-12345" });
-// The parcel actually had 6 extra blankets in it.
+// The parcel actually had 6 extra units in it.
 const got = left + 6;
 const b1 = await post({ action: "receive-build", signer: org.publicKey(), code: shipment.code, qty: got, condition: "ok" });
 const r1 = await post({ action: "receive", code: shipment.code, qty: got, condition: "ok", signedXdr: sign(b1.xdr) });

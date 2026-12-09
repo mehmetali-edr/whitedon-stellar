@@ -2,6 +2,7 @@
 // depot's receipt / surplus redirect, which the charity signs in its own wallet (two steps:
 // *-build returns the unsigned tx, then the signed tx is sent back).
 import { StrKey } from "@stellar/stellar-sdk";
+import { limited } from "@/lib/ratelimit";
 import { alternatives, checkPledge, markShipped, pledge, readInkind, receive, receiveXdr, redirectSurplus, redirectXdr } from "@/lib/inkind";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,10 @@ const strip = <T extends { donor: string }>({ donor, ...rest }: T) => ({ ...rest
 
 export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
+  if (b.action !== "check") {
+    const rl = limited(req, "inkind", 30, 60);
+    if (rl) return rl;
+  }
   try {
     const cond = b.condition === "damaged" ? "damaged" : "ok";
     switch (b.action) {

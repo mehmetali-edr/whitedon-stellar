@@ -12,6 +12,12 @@ Live site: https://whitedon-stellar.vercel.app (Stellar testnet)
 4. **Fast mode.** The hawl lasts 120 seconds on the demo contract. Start the hawl, record the
    other scenes, and come back when the ring shows "Done".
 5. **Two short files**: an invoice PDF (any small PDF) and a delivery photo (any JPG).
+6. **Clean slate.** Before a take, reset the campaign you'll use so its milestones are pending again
+   and its old uploads and parcels are gone. In `app`, run
+   `npx -y tsx scripts/demo-reset.mts --escrows 2 --inkind --env .env.live`.
+   - That works on the live site once Upstash is connected. Get `.env.live` first with
+     `npx vercel env pull .env.live`; it is git-ignored.
+   - Without `--env` the same command resets your local copy (http://localhost:3500).
 
 ## Import the role accounts into Freighter
 
@@ -70,8 +76,8 @@ Open Earthquake relief.
 delivery, with the roles written into the contract."
 
 **1:45 · Evidence and the auditor**
-Switch to `org`, upload the invoice and the photo, and click "Mark as delivered".
-"The charity uploads the invoice and a delivery photo. Their hashes are anchored on Stellar. The
+Switch to `org`, upload the invoice and the photo (Freighter asks `org` to sign each one), and click "Mark as delivered".
+"The charity uploads the invoice and a delivery photo, and signs each file's hash onto Stellar with its own wallet. The
 auditor checks the price, supplier, tax number and amount, and it only flags. Here it flags this
 invoice with reasons. It can't move or stop money; people decide."
 

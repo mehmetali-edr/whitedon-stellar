@@ -4,11 +4,8 @@
 // receipt has the same public "Verify" proof as a cash gift. The server never signs it.
 import "server-only";
 import { createHash } from "node:crypto";
-import { Memo, Operation, TransactionBuilder, type Transaction } from "@stellar/stellar-sdk";
 import { metaById } from "./catalog";
-import { ROLES } from "./milestones";
-import { PASSPHRASE } from "./stellar";
-import { horizon } from "./stellarServer";
+import { proofXdr, submitProof } from "./proof";
 import { store } from "./store";
 import { receiptRecord, redirectRecord, remaining, type InkindState, type Need, type Shipment } from "./inkindTypes";
 
@@ -99,28 +96,6 @@ export async function markShipped(donor: string, code: string, tracking: string)
 
 // ---------------------------------------------------------------- charity-signed proofs
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
-
-/** Unsigned no-op tx from the charity's account carrying the record hash as its memo. */
-async function proofXdr(signer: string, hash: string) {
-  if (signer !== ROLES.serviceProvider) throw new Error("Only the charity's wallet (the escrow service provider) can confirm deliveries.");
-  const acct = await horizon().loadAccount(signer);
-  return new TransactionBuilder(acct, { fee: "1000", networkPassphrase: PASSPHRASE })
-    .addOperation(Operation.bumpSequence({ bumpTo: acct.sequenceNumber() }))
-    .addMemo(Memo.hash(hash))
-    .setTimeout(300)
-    .build()
-    .toXDR();
-}
-
-/** Checks the signed tx is the charity's and carries exactly this hash, then submits it. */
-async function submitProof(signedXdr: string, hash: string) {
-  const tx = TransactionBuilder.fromXDR(signedXdr, PASSPHRASE) as Transaction;
-  if (tx.source !== ROLES.serviceProvider) throw new Error("The transaction is not from the charity's account.");
-  const memo = tx.memo.type === "hash" && tx.memo.value ? Buffer.from(tx.memo.value as Buffer).toString("hex") : "";
-  if (memo !== hash) throw new Error("The signed record does not match this delivery.");
-  const r = await horizon().submitTransaction(tx);
-  return r.hash;
-}
 
 type ReceiptIn = { code: string; qty: number; condition: "ok" | "damaged" };
 async function receiptFor(i: ReceiptIn) {

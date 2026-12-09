@@ -35,7 +35,13 @@ const upload = async (milestone: number, kind: "invoice" | "delivery", fields: R
   fd.append("file", new Blob([bytes], { type: kind === "invoice" ? "application/pdf" : "image/jpeg" }), kind === "invoice" ? "invoice.pdf" : "delivery.jpg");
   fd.append("campaign", String(C)); fd.append("milestone", String(milestone)); fd.append("kind", kind);
   for (const [k, v] of Object.entries(fields)) fd.append(k, v);
-  const r = await fetch(APP + "/api/evidence", { method: "POST", body: fd }).then((x) => x.json());
+  fd.append("signer", kp("org").publicKey());
+  const u = await fetch(APP + "/api/evidence", { method: "POST", body: fd }).then((x) => x.json());
+  if (u.error) throw new Error(u.error);
+  // the charity signs the anchor (memo = file sha256) in its own wallet
+  const t = TransactionBuilder.fromXDR(u.xdr, cfg.networkPassphrase);
+  t.sign(kp("org"));
+  const r = await fetch(APP + "/api/evidence/anchor", { method: "POST", body: JSON.stringify({ id: u.evidence.id, signedXdr: t.toXDR() }) }).then((x) => x.json());
   if (r.error) throw new Error(r.error);
   console.log(`✓ evidence ${kind} m${milestone} sha256 ${r.evidence.sha256.slice(0, 12)}… ${r.evidence.audit ? `risk ${r.evidence.audit.score}` : ""} ${r.evidence.anchorTx ? expert("tx", r.evidence.anchorTx) : ""}`);
   return r.evidence;

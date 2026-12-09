@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { StrKey } from "@stellar/stellar-sdk";
 import { faucet } from "@/lib/stellarServer";
+import { limited } from "@/lib/ratelimit";
 
-// Testnet only: test XLM from friendbot, then mock gold (TXAU) + test dollars (TUSDC).
+// Testnet only: test XLM from friendbot, then mock gold (TXAU) + Circle testnet USDC. Max 3 per IP per 10 minutes.
 export async function POST(req: Request) {
+  const rl = limited(req, "faucet", 3, 600);
+  if (rl) return rl;
   const { address } = await req.json().catch(() => ({}));
   if (!StrKey.isValidEd25519PublicKey(address ?? "")) return NextResponse.json({ error: "Invalid address" }, { status: 400 });
   try {

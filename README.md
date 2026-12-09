@@ -12,7 +12,8 @@ into campaign escrows with a single signature.
 > **Testnet only.** No real money is involved. Amounts are Circle testnet USDC, and gold is a
 > mock asset (TXAU). WhiteDon is **not a zakat collector** and gives **no fatwa**. The zakat
 > screen is an estimate for one wallet only. Every payment is made by the user from their own
-> wallet. Platform fee: 0%.
+> wallet. Platform fee: 0%. Stellar's Shariah-compliance certification (Shariyah Review Bureau,
+> 2018) is about the Stellar network. It does not certify this app or its zakat rules.
 
 Built for **Build Your Bridge** (Stellar / Rise In), December 2026. Commit `51ef253` is the
 earlier Solana version from before the hackathon. Everything after it was written during the
@@ -47,7 +48,8 @@ Freighter setup: [docs/DEMO.md](docs/DEMO.md).
 7. **Receipt + escrow milestone.** The contract stores a yearly receipt and emits events. The
    app reads those events from Soroban RPC and shows each split as a deposit in its campaign.
 8. **The auditor flags an invoice.** The organisation uploads the invoice PDF and a delivery
-   photo. Their SHA-256 hashes are written to Stellar (memo hash).
+   photo. Then it signs, in its own wallet, a Stellar transaction whose memo is the file's
+   SHA-256. Until that signature exists, the upload stays hidden.
    - A rule-based auditor checks the price, supplier, tax number, milestone amount, receiver,
      reused invoice numbers and dates.
    - It **only flags, with reasons**. It holds no escrow role and cannot move or stop money.
@@ -93,10 +95,10 @@ action for any role:
 2. The role holder signs it in their own wallet.
 3. The server forwards the signed XDR.
 
-The server holds two testnet keys, and neither has an escrow role:
-
-- `org` anchors evidence hashes (a transaction with no operations of value, carrying a memo).
-- `admin` runs the demo faucet: it mints mock gold and buys testnet USDC on the testnet DEX.
+The server code uses one testnet key, `admin`, and it has no escrow role. It runs the demo faucet:
+it mints mock gold and buys testnet USDC on the testnet DEX. Evidence anchors and in-kind receipts
+are signed by the charity's own wallet. The server builds those transactions and checks the
+signer and the memo hash before submitting them (`app/lib/proof.ts`).
 
 ## Stellar tools used
 
@@ -107,7 +109,7 @@ The server holds two testnet keys, and neither has an escrow role:
 | **Reflector** oracle | `app/lib/stellarServer.ts`: XAU price from the testnet FX oracle, cached for 60 s, with a labelled fallback. |
 | **Stellar Wallets Kit** | `app/lib/useStellarWallet.ts`: Freighter, xBull, Albedo, Lobstr and others. Every action is signed by the user. |
 | **Stellar Asset Contracts** | Soroban uses TXAU (mock gold) and Circle testnet USDC through their SACs. |
-| **Horizon / Soroban RPC / stellar-sdk 17** | Balances, transaction simulation, event reading, memo-hash evidence anchoring, and the testnet DEX swap for the demo faucet. |
+| **Horizon / Soroban RPC / stellar-sdk 17** | Balances, transaction simulation, event reading, charity-signed memo-hash records (evidence, in-kind receipts), and the testnet DEX swap for the demo faucet. |
 | **stellar-cli 30** | Build, deploy, tokens and smoke tests (`scripts/*.sh`). |
 
 ## Deployed on testnet
@@ -152,12 +154,13 @@ npm run dev                    # http://localhost:3500
 ```
 
 - **Keys.** Testnet keys are kept in the git-ignored `.keys/stellar-secrets.json`. The app
-  reads only `org` (evidence anchoring) and `admin` (demo faucet). The other role keys are used
-  only by the local test scripts, standing in for each person's wallet.
-- **Evidence.** Files are hashed, and the hashes are anchored on Stellar.
+  reads only `admin` (demo faucet). The role keys are used only by the local test scripts,
+  standing in for each person's wallet.
+- **Evidence.** Files are hashed. The charity signs each hash onto Stellar.
   - The hashes go into a small store: `app/.data`, or Upstash Redis when
     `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set.
   - Pinning the files to IPFS is optional (`PINATA_JWT`).
+- **Unit tests.** `npm test` (in `app`) checks the auditor rules, the tax-number check and the in-kind need math.
 - **End-to-end checks.** Run these with the dev server on :3500.
   - `npx tsx scripts/e2e-zakat.mts`: new wallet → faucet → hawl → `pay_zakat` into two escrows → deposits recorded.
   - `npx tsx scripts/tw-e2e.mts 5` (add `NO_CLOSE=1` to keep the campaign open): fund → invoice + photo → deliver → approve (signer1) →
@@ -165,6 +168,9 @@ npm run dev                    # http://localhost:3500
   - `npx tsx scripts/inkind-e2e.mts`: over-pledge refused → pledge → ship → charity-signed receipt with surplus → surplus moved on (signed) → wrong signer refused.
   - `npx tsx scripts/tw-setup.mts`: deploys the campaign escrows.
   - `npx tsx scripts/topup-xlm.mts donor`: tops up a demo account with testnet XLM.
+  - `npx tsx scripts/demo-reset.mts --escrows 2,5 --inkind`: a clean slate for recording. It
+    points those campaigns at fresh escrows and clears their log, evidence and parcels. Add
+    `--env .env.live` (from `npx vercel env pull .env.live`) to reset the hosted store.
 - **Contract.** Run `cd contracts/zakat && cargo test`. Deploy with `bash scripts/deploy-zakat.sh`.
 
 ## Honest limits
@@ -174,6 +180,8 @@ npm run dev                    # http://localhost:3500
 - **Declared balances.** The balances given to the zakat contract, and the nisab, are declared
   by the caller and priced off chain. The contract enforces the hawl, the niyyah confirmation
   and the payment, but not the valuation.
+- **Abuse limits.** There is a per-IP rate limit (faucet: 3 per 10 minutes). It is held in
+  memory per server instance, so it is best-effort, not a security boundary.
 - **Rules-based auditor.** The auditor is a set of rules, not a model, and it only flags. People
   decide.
 - **In-kind is partly off chain.** Need lists and parcels live in the app store. Only the

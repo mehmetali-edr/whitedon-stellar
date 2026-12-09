@@ -6,7 +6,7 @@ import { expert } from "@/lib/stellar";
 import { SUPPLIERS } from "@/lib/suppliers";
 import { ROLE_LABEL, STATUS } from "@/lib/milestones";
 import { refreshCampaigns, twAct, useCampaigns, type CampaignStellar, type CampaignsState } from "@/lib/useCampaigns";
-import { useStellarWallet } from "@/lib/useStellarWallet";
+import { signOnly, useStellarWallet } from "@/lib/useStellarWallet";
 import type { Evidence } from "@/lib/evidence";
 
 export const $ = (n: number, d = 0) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -161,10 +161,13 @@ function EvidenceForm({ c, index, onDone }: { c: CampaignStellar; index: number;
   const [file, setFile] = useState<File | null>(null);
   const [f, setF] = useState({ qty: 1, item: "", unit: plan.amount, supplier: plan.supplier, vkn: plan.supplier >= 0 ? SUPPLIERS[plan.supplier].vkn : "", invoiceNo: "", date: new Date().toISOString().slice(0, 10) });
   const { busy, msg, run } = useAction();
+  const { address } = useStellarWallet();
   const submit = () =>
     run("up", async () => {
       if (!file) throw new Error("Choose a file.");
+      if (!address) throw new Error("Connect the charity's wallet first.");
       const fd = new FormData();
+      fd.append("signer", address);
       fd.append("file", file);
       fd.append("campaign", String(c.id));
       fd.append("milestone", String(index));
@@ -172,10 +175,14 @@ function EvidenceForm({ c, index, onDone }: { c: CampaignStellar; index: number;
       if (kind === "invoice") Object.entries(f).forEach(([k, v]) => fd.append(k, String(v)));
       const r = await fetch("/api/evidence", { method: "POST", body: fd }).then((x) => x.json());
       if (r.error) throw new Error(r.error);
+      // The charity signs the anchor in its own wallet: a tx whose memo is the file's sha256.
+      const signedXdr = await signOnly(r.xdr);
+      const a = await fetch("/api/evidence/anchor", { method: "POST", body: JSON.stringify({ id: r.evidence.id, signedXdr }) }).then((x) => x.json());
+      if (a.error) throw new Error(a.error);
       await refreshCampaigns();
       onDone();
-      return r.evidence.anchorTx ? { hash: r.evidence.anchorTx } : undefined;
-    }, "Uploaded. The file's hash was written to Stellar" + (kind === "invoice" ? " and the auditor checked the invoice." : "."));
+      return { hash: a.evidence.anchorTx };
+    }, "Uploaded. You signed the file's hash onto Stellar" + (kind === "invoice" ? " and the auditor checked the invoice." : "."));
   return (
     <div className="grid card pad" style={{ gap: 8, boxShadow: "none", background: "var(--surface-2)" }}>
       <div className="filter">
@@ -197,7 +204,7 @@ function EvidenceForm({ c, index, onDone }: { c: CampaignStellar; index: number;
           <input className="input" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
         </div>
       )}
-      <button className="btn sm" disabled={!!busy || !file} onClick={submit}>{busy ? "Uploading…" : "Upload and anchor its hash"}</button>
+      <button className="btn sm" disabled={!!busy || !file} onClick={submit}>{busy ? "Uploading…" : "Upload and sign its hash"}</button>
       <MsgBox msg={msg} />
     </div>
   );
