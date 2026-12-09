@@ -5,6 +5,7 @@
   "networkPassphrase": "Test SDF Network ; September 2015",
   "zakatContract": "CDXSB3E5H6JOVN6DB74U23BFQAIL6G7CKIGNF7UQ6KUD3OB5GI6SUQOA",
   "hawlSecs": 120,
+  "campaignEscrows": {},
   "tokens": {
     "TXAU": { "sac": "CD77XUVOVN4MODP6UWBQU2HLRVNZNLXPH26B3MYP5FLOSEV42R6UN3ZQ", "issuer": "GDVVSZC4AVQEUCRDUWFUF24K4YZJWE6B6WV6MMNGUW6222GL7FTCZHQV", "decimals": 7, "label": "mock gold (1 TXAU = 1 gram), not redeemable" },
     "TUSDC": { "sac": "CAWA2AOHCDP5KQ4Y33ZGK5635MT6SR54HOPD6SCON3ABXMHVXD7TKJIJ", "issuer": "GDVVSZC4AVQEUCRDUWFUF24K4YZJWE6B6WV6MMNGUW6222GL7FTCZHQV", "decimals": 7, "label": "test dollars" }

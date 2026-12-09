@@ -156,3 +156,12 @@ export const metaBySlug = (slug: string) => CAMPAIGNS.find((c) => c.slug === slu
 
 /** Human names for the demo signer keys (index = position in Campaign.signers). */
 export const SIGNER_ROLES = ["Saha koordinatörü", "Bağımsız mali müşavir", "Mahalle temsilcisi"];
+
+/**
+ * Zakat may go only to the eight groups in Tevbe 9:60 (the poor, the needy, debtors…).
+ * Building a mosque, library or school, animal shelters and trees are good causes but
+ * sadaqah, not zakat. A campaign can override with an explicit `zakatEligible`.
+ */
+export const ZAKAT_CATEGORIES = [0, 5];
+export const zakatEligible = (m: CampaignMeta & { zakatEligible?: boolean }) =>
+  m.zakatEligible ?? ZAKAT_CATEGORIES.includes(m.category);

@@ -7,23 +7,18 @@ import { DeliveryToast } from "./Inkind";
 import { Aurora, Manifesto } from "./Motion";
 import {
   IconMoonStar, IconHeart, IconHome, IconLedger, IconMoon, IconSearch, IconShield, IconSun, LogoMark,
-  IconWallet, IconMedal, IconPen, IconSpark, IconPlay, IconBox, IconDepot,
+  IconWallet, IconPen,
 } from "./Icons";
 
 // `tab` = short label for the mobile tab bar (5 slots).
 const NAV = [
   { group: "Bağış", href: "/", label: "Ana sayfa", icon: IconHome, tab: "Ana sayfa" },
   { group: "Bağış", href: "/#campaigns", label: "Kampanyalar", icon: IconHeart },
-  { group: "Bağış", href: "/esya", label: "Eşya bağışı", icon: IconBox },
-  { group: "Bağış", href: "/faith", label: "Zekât ve inançla bağış", icon: IconMoonStar, tab: "Zekât" },
+  { group: "Bağış", href: "/zakat", label: "Zekât cüzdanı", icon: IconMoonStar, tab: "Zekât" },
   { group: "Sen", href: "/impact", label: "Bağışlarım", icon: IconWallet, tab: "Bağışlarım" },
-  { group: "Sen", href: "/badges", label: "Rozetler", icon: IconMedal, tab: "Rozetler" },
   { group: "Güven", href: "/ledger", label: "Açık kayıt", icon: IconLedger, tab: "Kayıt" },
   { group: "Güven", href: "/review", label: "Fatura denetimi", icon: IconShield },
-  { group: "Güven", href: "/signers", label: "Onay paneli", icon: IconPen },
-  { group: "Kuruluşlar", href: "/start", label: "Kampanya başlat", icon: IconSpark },
-  { group: "Kuruluşlar", href: "/depo", label: "Depo teslim alma", icon: IconDepot },
-  { group: "Kuruluşlar", href: "/demo", label: "Demo modu", icon: IconPlay },
+  { group: "Güven", href: "/signers", label: "Onay paneli", icon: IconPen, tab: "Onay" },
 ];
 
 export default function Shell({ children }: { children: ReactNode }) {
@@ -41,7 +36,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     localStorage.setItem("whitedon-theme", t);
     setTheme(t);
   };
-  const on = (href: string) => (href === "/" ? path === "/" : href === "/faith" ? path.startsWith("/faith") || path.startsWith("/zakat") : path.startsWith(href.replace("/#campaigns", "/campaign")));
+  const on = (href: string) => (href === "/" ? path === "/" : path.startsWith(href.replace("/#campaigns", "/campaign")));
 
   return (
     <div className="shell">
