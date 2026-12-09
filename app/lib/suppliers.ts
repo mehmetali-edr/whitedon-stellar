@@ -7,9 +7,9 @@ export type Supplier = { key: string; name: string; vkn: string; city: string; s
 
 /** Index = supplier1..3 testnet accounts (the milestone receivers). */
 export const SUPPLIERS: Supplier[] = [
-  { key: cfg.suppliers[0], name: "Kuzey Textiles & Hygiene Ltd.", vkn: "4820193752", city: "Kayseri", since: 2012, sectors: ["textile", "hygiene"] },
-  { key: cfg.suppliers[1], name: "Anadolu Food Distribution Inc.", vkn: "7345210985", city: "Malatya", since: 2009, sectors: ["food", "hygiene"] },
-  { key: cfg.suppliers[2], name: "Ege Camping & Tents Co.", vkn: "6018472637", city: "Izmir", since: 2016, sectors: ["camp", "textile"] },
+  { key: cfg.suppliers[0], name: "Kuzey Supply & Textiles Ltd.", vkn: "4820193752", city: "Kayseri", since: 2012, sectors: ["textile", "hygiene", "books", "construction"] },
+  { key: cfg.suppliers[1], name: "Anadolu Food Distribution Inc.", vkn: "7345210985", city: "Malatya", since: 2009, sectors: ["food", "hygiene", "agri"] },
+  { key: cfg.suppliers[2], name: "Ege Camping & Tents Co.", vkn: "6018472637", city: "Izmir", since: 2016, sectors: ["camp", "textile", "animal", "construction"] },
 ];
 
 export const supplierByKey = (k: string) => SUPPLIERS.find((s) => s.key === k);

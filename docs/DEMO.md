@@ -1,0 +1,102 @@
+# Demo: video script and recording setup
+
+Live site: https://whitedon-stellar.vercel.app (Stellar testnet)
+
+## Before recording
+
+1. **Freighter on testnet.** Open Freighter → Settings → Network → **Test Net**.
+2. **Import the role accounts** (see the section below) so you can switch roles in one browser.
+3. **A fresh donor wallet.** Create a new account in Freighter for the donor and give it no funds. The
+   "Load demo balance" button on the zakat page funds it: testnet XLM, 100 g of mock gold and
+   400 testnet USDC.
+4. **Fast mode.** The hawl lasts 120 seconds on the demo contract. Start the hawl, record the
+   other scenes, and come back when the ring shows "Done".
+5. **Two short files**: an invoice PDF (any small PDF) and a delivery photo (any JPG).
+
+## Import the role accounts into Freighter
+
+The testnet keys are in `C:\Users\guner\whitedon-stellar\.keys\stellar-secrets.json`, on your PC only.
+That file is git-ignored. Never paste these keys into chat, a screenshot or a commit.
+
+For each account below, follow these steps:
+
+1. In Freighter, click the account menu (top left).
+2. Click **Import a Stellar secret key**.
+3. Paste the `S...` value for that name from the file.
+4. Rename the account (for example "WhiteDon · Approver").
+
+| Name in the file | Role in every campaign escrow | What you can do on the site |
+| --- | --- | --- |
+| `org` | Service provider (the charity) | Upload invoice / photo, "Mark as delivered" |
+| `signer1` | Approver | "Approve (sign)", "Dispute" |
+| `signer2` | Release signer | "Release payment" |
+| `resolver` | Dispute resolver | "Resolver: pay supplier / refund donors", "Close and refund" |
+| `auditor` | none: the auditor holds no escrow role and runs on the server | not needed for recording |
+
+On the site, use the wallet chip (top of the milestones list, or the Approvals page) to disconnect.
+Then connect again with the next account. The buttons you see depend on the connected account's role.
+
+## Video script (about 2:45, English)
+
+**0:00 · Hook (home page)**
+"After a disaster, people give fast and then lose sight of the money. WhiteDon is a donation and
+zakat wallet on Stellar where every dollar waits in escrow until a delivery is proven, and you can
+follow it to the invoice it paid."
+
+**0:15 · Zakat wallet: funded wallet, gold vs nisab**
+Connect the donor in Freighter and click "Load demo balance".
+"This is my own wallet. The gold price comes live from the Reflector oracle. 100 grams of gold is
+above the 85-gram nisab. The screen counts only this wallet, plus anything I declare outside it,
+minus debts. It's an estimate, not a fatwa, and WhiteDon is not a zakat collector."
+
+**0:40 · Madhhab and hawl ring**
+Pick Shafi'i and click "Start hawl".
+"The madhhab rule and the start of my lunar year are stored in a Soroban contract. In this demo
+a year lasts two minutes, and the banner says so."
+
+**1:00 · 2.5% and the split card**
+The ring is now full.
+"The hawl is complete, so 2.5% is due. A simple rule, not AI, suggests a split between the
+campaigns that may receive zakat. Building a mosque is sadaqah, so it goes in a separate field."
+
+**1:15 · One signature**
+Tick the niyyah / wakalah box and click "Pay with one signature".
+"One signature sends every part straight into the campaign escrows, and the contract writes a
+yearly receipt. Here it is on stellar.expert."
+
+**1:30 · Campaign page: the escrow**
+Open Earthquake relief.
+"The money sits in a Trustless Work escrow, not in our account. Each milestone is one supplier
+delivery, with the roles written into the contract."
+
+**1:45 · Evidence and the auditor**
+Switch to `org`, upload the invoice and the photo, and click "Mark as delivered".
+"The charity uploads the invoice and a delivery photo. Their hashes are anchored on Stellar. The
+auditor checks the price, supplier, tax number and amount, and it only flags. Here it flags this
+invoice with reasons. It can't move or stop money; people decide."
+
+**2:05 · Two signatures**
+On a clean milestone, approve as `signer1`, then release as `signer2`.
+"The approver approves with their own wallet. Then a different person, the release signer, pays the
+supplier. No single key can move funds, and the server holds none of these keys."
+
+**2:20 · Dispute resolved on chain**
+On the flagged milestone, dispute as `signer1` with a reason. Then switch to `resolver` and click
+"Refund donors".
+"The approver disputes the flagged invoice, and the independent resolver refunds that milestone to
+the donors, on chain."
+
+**2:35 · Open ledger and close**
+Open the Open ledger page.
+"Every gift, upload, approval, payment and dispute is here, and each one links to Stellar. Built
+during Build Your Bridge with Soroban, Trustless Work, Reflector and Stellar Wallets Kit. Testnet
+only, 0% fee."
+
+## Fallback if something is slow
+
+- Testnet can take 5–10 seconds per transaction. The message box links each transaction to
+  stellar.expert.
+- If the gold price can't be read, the page shows a labelled fallback price. Say so in the video.
+- Scripted runs of the whole flow, using local keys in place of the wallets:
+  - `app/scripts/tw-e2e.mts`
+  - `app/scripts/e2e-zakat.mts`

@@ -1,16 +1,17 @@
 // End-to-end Trustless Work test through the app's own API routes. Local testnet keys stand in
 // for each role's wallet (donor, org, signer1, signer2, resolver). Dev server must be on :3500.
-// Run: npx -y tsx scripts/tw-e2e.mts [campaignId=2]
+// Run: npx -y tsx scripts/tw-e2e.mts [campaignId=5]  (NO_CLOSE=1 keeps the campaign open)
 // Flow: buy USDC on the testnet DEX → fund → invoice + photo → deliver → approve (signer1) →
 // release (signer2) → deliver #2 → dispute (signer1) → resolve (resolver) → withdraw remainder.
 import fs from "node:fs";
 import { Asset, Horizon, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { SUPPLIERS } from "../lib/suppliers";
 
 const APP = process.env.APP ?? "http://127.0.0.1:3500";
 const cfg = JSON.parse(fs.readFileSync("lib/stellar-config.json", "utf8"));
 const secrets = JSON.parse(fs.readFileSync("../.keys/stellar-secrets.json", "utf8"));
 const kp = (n: string) => Keypair.fromSecret(secrets[n]);
-const C = Number(process.argv[2] ?? 2);
+const C = Number(process.argv[2] ?? 5);
 const contractId = cfg.campaignEscrows[C];
 if (!contractId) throw new Error("No escrow for campaign " + C + " (run tw-setup first)");
 const expert = (k: string, id: string) => `https://stellar.expert/explorer/testnet/${k}/${id}`;
@@ -31,7 +32,7 @@ async function act(who: string, body: Record<string, unknown>, extra: Record<str
 const upload = async (milestone: number, kind: "invoice" | "delivery", fields: Record<string, string> = {}) => {
   const fd = new FormData();
   const bytes = kind === "invoice" ? `%PDF-1.4\n% invoice ${Date.now()} ${Math.random()}\n%%EOF\n` : `\xff\xd8\xff photo ${Date.now()} ${Math.random()}`;
-  fd.append("file", new Blob([bytes], { type: kind === "invoice" ? "application/pdf" : "image/jpeg" }), kind === "invoice" ? "fatura.pdf" : "teslim.jpg");
+  fd.append("file", new Blob([bytes], { type: kind === "invoice" ? "application/pdf" : "image/jpeg" }), kind === "invoice" ? "invoice.pdf" : "delivery.jpg");
   fd.append("campaign", String(C)); fd.append("milestone", String(milestone)); fd.append("kind", kind);
   for (const [k, v] of Object.entries(fields)) fd.append(k, v);
   const r = await fetch(APP + "/api/evidence", { method: "POST", body: fd }).then((x) => x.json());
@@ -62,17 +63,20 @@ if (have < need) {
 
 // 2. escrow flow
 await act("donor", { action: "fund", amount: need });
-await upload(0, "invoice", { qty: "2400", item: "kitap", unit: String(plan[0].amount / 2400), supplier: String(plan[0].supplier), vkn: "", invoiceNo: "E2E-" + Date.now(), date: new Date().toISOString().slice(0, 10) });
+// first invoice: a clean one (matching reference item, registered supplier, its real tax number)
+const ITEM: Record<number, [string, number]> = { 1: ["family tent", 160], 2: ["children's book", 2400], 5: ["pine sapling", 10000] };
+const [item0, qty0] = ITEM[C] ?? ["delivery", 1];
+await upload(0, "invoice", { qty: String(qty0), item: item0, unit: String(plan[0].amount / qty0), supplier: String(plan[0].supplier), vkn: plan[0].supplier >= 0 ? SUPPLIERS[plan[0].supplier].vkn : "", invoiceNo: "E2E-" + Date.now(), date: new Date().toISOString().slice(0, 10) });
 await upload(0, "delivery");
 await act("org", { action: "deliver", index: 0, evidence: "invoice+photo sha256 anchored on Stellar (see WhiteDon evidence log)" });
 await act("signer1", { action: "approve", index: 0 });
 // release signer must be a different person than the approver
 await act("signer2", { action: "release", index: 0 });
-await upload(1, "invoice", { qty: "1", item: "mobilya", unit: String(plan[1].amount * 1.6), supplier: "-1", vkn: "1111111111", invoiceNo: "E2E-B-" + Date.now(), date: new Date().toISOString().slice(0, 10) });
+await upload(1, "invoice", { qty: "1", item: "planting crew and furniture", unit: String(plan[1].amount * 1.6), supplier: "-1", vkn: "1111111111", invoiceNo: "E2E-B-" + Date.now(), date: new Date().toISOString().slice(0, 10) });
 await act("org", { action: "deliver", index: 1, evidence: "second delivery evidence" });
-await act("signer1", { action: "dispute", index: 1, reason: "Fatura tutarı plandan yüksek, tedarikçi kayıtsız (denetçi işaretledi)" });
+await act("signer1", { action: "dispute", index: 1, reason: "Invoice is above plan and the supplier is unregistered (flagged by the auditor)" });
 await act("resolver", { action: "resolve", index: 1, distributions: [{ address: donor.publicKey(), amount: plan[1].amount }] });
-await act("resolver", { action: "withdraw", distributions: [{ address: donor.publicKey(), amount: extra }] }, { closeCampaign: C });
+if (!process.env.NO_CLOSE) await act("resolver", { action: "withdraw", distributions: [{ address: donor.publicKey(), amount: extra }] }, { closeCampaign: C });
 
 const c = await campaign();
 const e = c.escrow;
