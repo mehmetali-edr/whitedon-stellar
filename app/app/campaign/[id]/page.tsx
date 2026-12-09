@@ -5,6 +5,7 @@ import { CATEGORIES, metaBySlug } from "@/lib/catalog";
 import { expert } from "@/lib/stellar";
 import { useCampaigns } from "@/lib/useCampaigns";
 import { InkindSection } from "@/components/Inkind";
+import { OrgBadge, useVerified } from "@/components/OrgBadge";
 import { CloseCampaign, DonateBox, EscrowStats, Milestones, WalletLine, $ } from "@/components/Escrow";
 
 const short = (a: string) => a.slice(0, 4) + "…" + a.slice(-4);
@@ -12,6 +13,7 @@ const short = (a: string) => a.slice(0, 4) + "…" + a.slice(-4);
 export default function CampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const meta = metaBySlug(id);
+  const verified = useVerified(meta?.org);
   const s = useCampaigns();
   if (!meta) return <div className="card pad">Campaign not found. <Link className="x" href="/">Back to home</Link></div>;
   const c = s?.campaigns.find((x) => x.id === meta.id);
@@ -31,6 +33,7 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
           </div>
           <h1>{meta.title}</h1>
           <div style={{ color: "#ddd3ff" }}>Run by {meta.org}</div>
+          <OrgBadge name={meta.org} light />
         </div>
       </section>
 
@@ -54,7 +57,7 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
             {c && <Milestones c={c} />}
           </div>
 
-          <InkindSection campaign={meta.id} />
+          {verified !== false && <InkindSection campaign={meta.id} />}
 
           {s && (
             <div className="card pad grid" style={{ gap: 8 }}>
@@ -70,7 +73,7 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
         </div>
 
         <aside className="stack" style={{ position: "sticky", top: 90 }}>
-          {c && <DonateBox c={c} title={meta.title} />}
+          {c && <DonateBox c={c} title={meta.title} verified={verified !== false} />}
           {c && <CloseCampaign c={c} />}
           <div className="card pad">
             <h3 style={{ fontSize: 16, marginBottom: 6 }}>Latest gifts</h3>

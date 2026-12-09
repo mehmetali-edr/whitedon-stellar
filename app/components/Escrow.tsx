@@ -98,11 +98,11 @@ export function EscrowStats({ c }: { c: CampaignStellar }) {
   );
 }
 
-export function DonateBox({ c, title }: { c: CampaignStellar; title: string }) {
+export function DonateBox({ c, title, verified = true }: { c: CampaignStellar; title: string; verified?: boolean }) {
   const { address, connect } = useStellarWallet();
   const [amount, setAmount] = useState(50);
   const { busy, msg, run } = useAction();
-  const disabled = !c.contractId || !!c.closedAt;
+  const disabled = !c.contractId || !!c.closedAt || !verified;
   return (
     <div className="card pad grid" style={{ gap: 14 }}>
       <h3 style={{ fontSize: 18 }}>Donate</h3>
@@ -112,7 +112,9 @@ export function DonateBox({ c, title }: { c: CampaignStellar; title: string }) {
       <label className="amt" style={{ width: "100%" }}>$
         <input type="number" min={1} step={1} value={amount} onChange={(e) => setAmount(Math.max(1, Number(e.target.value)))} aria-label="Amount (test USDC)" />
       </label>
-      {!address ? (
+      {!verified ? (
+        <div className="verdict hold" style={{ fontSize: 13.5 }}>This organization is not verified yet. Donations open once WhiteDon's verification desk has checked its licence and signed the approval on Stellar.</div>
+      ) : !address ? (
         <button className="btn" onClick={() => connect().catch(() => {})}>Connect wallet and donate</button>
       ) : (
         <button className="btn" disabled={disabled || !!busy}

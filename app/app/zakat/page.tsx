@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CAMPAIGNS, CATEGORIES, zakatEligible } from "@/lib/catalog";
+import { useOrgs } from "@/lib/useOrgs";
 import {
   MADHHABS, NISAB_GOLD_G, SCFG, USDC, ZAKAT_ID, a, expert, toUnits,
   type Madhhab, type SplitIn,
@@ -63,7 +64,14 @@ export default function ZakatWallet() {
   const fast = total < 86400;
 
   // ---- suggested split: urgent zakat-eligible campaigns get more (a rule, explained on screen)
-  const eligible = useMemo(() => CAMPAIGNS.filter(zakatEligible), []);
+  const orgs = useOrgs();
+  // only campaigns of verified organizations can receive zakat or sadaqah
+  const verifiedOrg = useMemo(() => (m: (typeof CAMPAIGNS)[number]) => orgs?.orgs[m.org]?.status === "verified", [orgs]);
+  const eligible = useMemo(() => CAMPAIGNS.filter((m) => zakatEligible(m) && verifiedOrg(m)), [verifiedOrg]);
+  const sadaqahOptions = useMemo(() => CAMPAIGNS.filter((m) => !zakatEligible(m) && verifiedOrg(m)), [verifiedOrg]);
+  useEffect(() => {
+    if (sadaqahOptions.length && !sadaqahOptions.some((m) => m.id === sadaqah.id)) setSadaqah((s) => ({ ...s, id: sadaqahOptions[0].id }));
+  }, [sadaqahOptions, sadaqah.id]);
   const suggestion = useMemo(() => {
     const weights = eligible.map((m) => (m.urgent ? 3 : 2));
     const sum = weights.reduce((x, y) => x + y, 0) || 1;
@@ -248,7 +256,7 @@ export default function ZakatWallet() {
             <span className="note">Optional sadaqah (not counted as zakat; building projects such as a mosque or library go here):</span>
             <div className="row" style={{ gap: 8 }}>
               <select className="input" value={sadaqah.id} onChange={(e) => setSadaqah({ ...sadaqah, id: Number(e.target.value) })}>
-                {CAMPAIGNS.filter((m) => !zakatEligible(m)).map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+                {sadaqahOptions.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
               </select>
               <label className="amt" style={{ width: 110 }}>$
                 <input type="number" min={0} step={1} value={sadaqah.amount} onChange={(e) => setSadaqah({ ...sadaqah, amount: Math.max(0, Number(e.target.value)) })} />

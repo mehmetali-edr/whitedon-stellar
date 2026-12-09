@@ -18,6 +18,8 @@ const NAV = [
   { group: "Trust", href: "/ledger", label: "Open ledger", icon: IconLedger, tab: "Ledger" },
   { group: "Trust", href: "/review", label: "Invoice review", icon: IconShield },
   { group: "Trust", href: "/signers", label: "Approvals", icon: IconPen, tab: "Approve" },
+  { group: "Charities", href: "/org", label: "Charity panel", icon: IconLedger },
+  { group: "Charities", href: "/verify", label: "Verify charities", icon: IconShield },
 ];
 
 export default function Shell({ children }: { children: ReactNode }) {

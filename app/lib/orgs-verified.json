@@ -1,0 +1,57 @@
+{
+  "Anatolia Relief Network": {
+    "name": "Anatolia Relief Network",
+    "wallet": "GA3KDKX65QNBBEX3JNDXZALYPSAP3XMDKLPLPSDYEDBX7EUPECLQWQVB",
+    "licenseNo": "DEMO-TR-2026-0101",
+    "authority": "Demo charity registry (testnet, not a real licence)",
+    "status": "verified",
+    "appliedAt": 1796848237,
+    "applyTx": "feda1bc6dde96f8c18f3250d0874279272ab712f15b289100e510b94719279e0",
+    "verifiedAt": 1796848237,
+    "verifyTx": "f765b3219115036db6514c0ee9496388abf6820043dab65c53926f8149d87954"
+  },
+  "Open Shelves Foundation": {
+    "name": "Open Shelves Foundation",
+    "wallet": "GA3KDKX65QNBBEX3JNDXZALYPSAP3XMDKLPLPSDYEDBX7EUPECLQWQVB",
+    "licenseNo": "DEMO-TR-2026-0102",
+    "authority": "Demo charity registry (testnet, not a real licence)",
+    "status": "verified",
+    "appliedAt": 1796848246,
+    "applyTx": "11c0585f378e306b221ed9c1452c74aaf78b5803ce3b8cb6d4c9dec6d42f60cc",
+    "verifiedAt": 1796848246,
+    "verifyTx": "2212965eae0e1cad7e67a0c027f43822b1365c909e8229c124d60464d1aa88e0"
+  },
+  "Paws of Ankara": {
+    "name": "Paws of Ankara",
+    "wallet": "GA3KDKX65QNBBEX3JNDXZALYPSAP3XMDKLPLPSDYEDBX7EUPECLQWQVB",
+    "licenseNo": "DEMO-TR-2026-0103",
+    "authority": "Demo charity registry (testnet, not a real licence)",
+    "status": "verified",
+    "appliedAt": 1796848257,
+    "applyTx": "c243a4af99ce76ec54cea9807398dd5329f4f3608ce232a1f0715f0c62c3aaab",
+    "verifiedAt": 1796848257,
+    "verifyTx": "5788a75564cea8b201d342f27905240a84af53e028a5a89fa458bb1980c9f0a8"
+  },
+  "Green Coast Collective": {
+    "name": "Green Coast Collective",
+    "wallet": "GA3KDKX65QNBBEX3JNDXZALYPSAP3XMDKLPLPSDYEDBX7EUPECLQWQVB",
+    "licenseNo": "DEMO-TR-2026-0104",
+    "authority": "Demo charity registry (testnet, not a real licence)",
+    "status": "verified",
+    "appliedAt": 1796848267,
+    "applyTx": "0966358373857f60b3e27b0437feb6b694138aa8e3ecefa4ecabf575ad19d2a3",
+    "verifiedAt": 1796848267,
+    "verifyTx": "cb19fc41f42782ef1264cdaad6bfb638575b4fb151c6fd486e8dee9fc0285dfc"
+  },
+  "Future Builders Fund": {
+    "name": "Future Builders Fund",
+    "wallet": "GA3KDKX65QNBBEX3JNDXZALYPSAP3XMDKLPLPSDYEDBX7EUPECLQWQVB",
+    "licenseNo": "DEMO-TR-2026-0105",
+    "authority": "Demo charity registry (testnet, not a real licence)",
+    "status": "verified",
+    "appliedAt": 1796848277,
+    "applyTx": "684d3d0039a0a12f644cca41288f3b5c71bb1e33ba7af381ce0b311d63db7ab9",
+    "verifiedAt": 1796848277,
+    "verifyTx": "f55ab578100f1c64babaeb2b66dd1ad4abf33e96e34a725644ea72b8bbf951c4"
+  }
+}

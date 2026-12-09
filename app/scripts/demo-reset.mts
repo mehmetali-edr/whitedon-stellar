@@ -2,6 +2,7 @@
 //
 //   npx -y tsx scripts/demo-reset.mts --escrows 2,5     fresh escrows for these campaigns + drop their log/evidence
 //   npx -y tsx scripts/demo-reset.mts --inkind          need lists back to the seed, parcels cleared
+//   npx -y tsx scripts/demo-reset.mts --orgs            verification back to lib/orgs-verified.json (drops new applications/approvals)
 //   npx -y tsx scripts/demo-reset.mts --all             all six escrows, all logs and evidence, in-kind
 //   add --env .env.live to act on the hosted store     (first: npx vercel env pull .env.live)
 //
@@ -17,8 +18,9 @@ const opt = (name: string) => { const i = args.indexOf(name); return i >= 0 ? ar
 const all = args.includes("--all");
 const escrowList = all ? CAMPAIGNS.filter((m) => PLANS[m.id]).map((m) => m.id) : (opt("--escrows") ?? "").split(",").filter(Boolean).map(Number);
 const inkind = all || args.includes("--inkind");
-if (!escrowList.length && !inkind) {
-  console.log("Nothing to do. Use --escrows 2,5 and/or --inkind, or --all. Add --env .env.live for the hosted site.");
+const orgs = all || args.includes("--orgs");
+if (!escrowList.length && !inkind && !orgs) {
+  console.log("Nothing to do. Use --escrows 2,5, --inkind and/or --orgs, or --all. Add --env .env.live for the hosted site.");
   process.exit(0);
 }
 
@@ -106,5 +108,9 @@ if (escrowList.length) {
 if (inkind) {
   await del("inkind");
   console.log("in-kind: need lists back to the seed, parcels cleared");
+}
+if (orgs) {
+  await del("orgs");
+  console.log("orgs: back to the verified list in the repo");
 }
 console.log("done. The site picks this up within a minute (escrow reads are cached briefly).");

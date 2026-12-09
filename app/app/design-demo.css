@@ -152,3 +152,16 @@ details.audit-more[open] summary { margin-bottom: 8px; }
 .inkind-badge.owned .ib-icon { filter: none; }
 @media (max-width: 640px) { .ship-steps { flex-direction: column; } }
 .delivery-toast { bottom: 84px; }
+
+/* organization verification badge */
+.org-badge { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 8px; font-size: 13px; font-weight: 600; }
+.org-badge.ok { color: var(--ok, #1f8a5b); }
+.org-badge.warn { color: var(--warn, #b7791f); }
+/* charity panel tables */
+.org-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.org-table th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line, rgba(0,0,0,.08)); }
+.org-table td { padding: 7px 8px; border-bottom: 1px solid var(--line, rgba(0,0,0,.06)); vertical-align: top; }
+.org-scroll { overflow-x: auto; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.kpis > div { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; }
+.kpis b { display: block; font-size: 20px; }
