@@ -8,9 +8,9 @@ const ACTIONS = new Set(["fund", "deliver", "approve", "release", "dispute", "re
 
 export async function POST(req: Request) {
   const a = (await req.json().catch(() => ({}))) as TwAction;
-  if (!ACTIONS.has(a?.action)) return NextResponse.json({ error: "Bilinmeyen işlem" }, { status: 400 });
+  if (!ACTIONS.has(a?.action)) return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   if (!StrKey.isValidEd25519PublicKey(a.signer ?? "") || !StrKey.isValidContract(a.contractId ?? ""))
-    return NextResponse.json({ error: "Geçersiz adres" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid address" }, { status: 400 });
   try {
     return NextResponse.json({ unsignedXdr: await build(a) });
   } catch (e) {

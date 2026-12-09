@@ -4,12 +4,12 @@
 import { useState } from "react";
 import { expert } from "@/lib/stellar";
 import { SUPPLIERS } from "@/lib/suppliers";
-import { ROLE_TR, STATUS } from "@/lib/milestones";
+import { ROLE_LABEL, STATUS } from "@/lib/milestones";
 import { refreshCampaigns, twAct, useCampaigns, type CampaignStellar, type CampaignsState } from "@/lib/useCampaigns";
 import { useStellarWallet } from "@/lib/useStellarWallet";
 import type { Evidence } from "@/lib/evidence";
 
-export const $ = (n: number, d = 0) => "$" + n.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
+export const $ = (n: number, d = 0) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const short = (a: string) => a.slice(0, 4) + "…" + a.slice(-4);
 const ipfs = (cid: string) => `https://ipfs.io/ipfs/${cid}`;
 
@@ -36,7 +36,7 @@ function MsgBox({ msg }: { msg: Msg }) {
   if (!msg) return null;
   return (
     <div className={`verdict ${msg.ok ? "fair" : "hold"}`}>
-      {msg.text} {msg.tx && <a className="x verify" href={expert("tx", msg.tx)} target="_blank" rel="noreferrer">✓ Zincirde doğrula</a>}
+      {msg.text} {msg.tx && <a className="x verify" href={expert("tx", msg.tx)} target="_blank" rel="noreferrer">✓ Verify on chain</a>}
     </div>
   );
 }
@@ -58,12 +58,12 @@ export function WalletLine() {
   const s = useCampaigns();
   const roles = rolesOf(address, s);
   if (!address)
-    return <button className="btn ghost sm" onClick={() => connect().catch(() => {})}>Cüzdan bağla</button>;
+    return <button className="btn ghost sm" onClick={() => connect().catch(() => {})}>Connect wallet</button>;
   return (
     <div className="row wrap" style={{ gap: 8 }}>
       <a className="chip mono" href={expert("account", address)} target="_blank" rel="noreferrer">{short(address)}</a>
-      {roles.map((r) => <span key={r} className="chip brand">{ROLE_TR[r]}</span>)}
-      <button className="chip" onClick={disconnect}>Çıkış</button>
+      {roles.map((r) => <span key={r} className="chip brand">{ROLE_LABEL[r]}</span>)}
+      <button className="chip" onClick={disconnect}>Disconnect</button>
     </div>
   );
 }
@@ -78,22 +78,22 @@ export function EscrowStats({ c }: { c: CampaignStellar }) {
     <div className="grid" style={{ gap: 10 }}>
       <div className="bar"><i style={{ width: pct + "%" }} /><i className="spent" style={{ width: Math.min(100, (released / (goal || 1)) * 100) + "%" }} /></div>
       <div className="row wrap" style={{ gap: 28 }}>
-        <div className="stat"><b>{$(deposited)}</b><span>emanete yatırıldı / {$(goal)}</span></div>
-        <div className="stat"><b>{$(released)}</b><span>tedarikçilere ödendi</span></div>
-        <div className="stat"><b>{$(e?.balance ?? 0)}</b><span>escrow&apos;da bekliyor</span></div>
-        <div className="stat"><b>{e?.deposits.length ?? 0}</b><span>bağış</span></div>
+        <div className="stat"><b>{$(deposited)}</b><span>deposited in escrow / {$(goal)}</span></div>
+        <div className="stat"><b>{$(released)}</b><span>paid to suppliers</span></div>
+        <div className="stat"><b>{$(e?.balance ?? 0)}</b><span>waiting in escrow</span></div>
+        <div className="stat"><b>{e?.deposits.length ?? 0}</b><span>gifts</span></div>
       </div>
       {c.contractId ? (
         <div className="note">
-          Para bir Trustless Work escrow kontratında duruyor, WhiteDon&apos;un hesabında değil:{" "}
+          The money sits in a Trustless Work escrow contract, not in a WhiteDon account:{" "}
           <a className="x mono" href={expert("contract", c.contractId)} target="_blank" rel="noreferrer">{short(c.contractId)}</a>
-          {" · "}<a className="x" href="https://viewer.trustlesswork.com" target="_blank" rel="noreferrer" title={`Testnet'i seç ve ${c.contractId} ara`}>Escrow Viewer</a>
+          {" · "}<a className="x" href="https://viewer.trustlesswork.com" target="_blank" rel="noreferrer" title={`Choose testnet and search ${c.contractId}`}>Escrow Viewer</a>
         </div>
       ) : (
-        <div className="note">Bu kampanyanın escrow&apos;u henüz kurulmadı (Trustless Work API anahtarı bekleniyor).</div>
+        <div className="note">This campaign's escrow is not set up yet.</div>
       )}
-      {c.escrowError && <div className="note">Escrow okunamadı: {c.escrowError}</div>}
-      {c.closedAt && <div className="verdict wait">Kampanya kapandı; kalan para bağışçılara iade edildi.</div>}
+      {c.escrowError && <div className="note">Could not read the escrow: {c.escrowError}</div>}
+      {c.closedAt && <div className="verdict wait">Campaign closed; the remaining money was refunded to donors.</div>}
     </div>
   );
 }
@@ -105,24 +105,24 @@ export function DonateBox({ c, title }: { c: CampaignStellar; title: string }) {
   const disabled = !c.contractId || !!c.closedAt;
   return (
     <div className="card pad grid" style={{ gap: 14 }}>
-      <h3 style={{ fontSize: 18 }}>Bağış yap</h3>
+      <h3 style={{ fontSize: 18 }}>Donate</h3>
       <div className="amounts">
         {[10, 50, 100, 250].map((p) => <button key={p} className={amount === p ? "on" : ""} onClick={() => setAmount(p)}>${p}</button>)}
       </div>
       <label className="amt" style={{ width: "100%" }}>$
-        <input type="number" min={1} step={1} value={amount} onChange={(e) => setAmount(Math.max(1, Number(e.target.value)))} aria-label="Tutar (test USDC)" />
+        <input type="number" min={1} step={1} value={amount} onChange={(e) => setAmount(Math.max(1, Number(e.target.value)))} aria-label="Amount (test USDC)" />
       </label>
       {!address ? (
-        <button className="btn" onClick={() => connect().catch(() => {})}>Cüzdan bağla ve bağışla</button>
+        <button className="btn" onClick={() => connect().catch(() => {})}>Connect wallet and donate</button>
       ) : (
         <button className="btn" disabled={disabled || !!busy}
-          onClick={() => run("fund", () => twAct({ action: "fund", contractId: c.contractId!, signer: address, amount }), `Teşekkürler! ${$(amount)} doğrudan "${title}" escrow'una yatırıldı. Teslimat onaylanmadan kimse harcayamaz.`)}>
-          {busy ? "Cüzdanda imza bekleniyor…" : `${$(amount)} bağışla (tek imza)`}
+          onClick={() => run("fund", () => twAct({ action: "fund", contractId: c.contractId!, signer: address, amount }), `Thank you! ${$(amount)} went straight into the "${title}" escrow. Nobody can spend it before a delivery is approved.`)}>
+          {busy ? "Waiting for your wallet signature…" : `Donate ${$(amount)} (one signature)`}
         </button>
       )}
       <MsgBox msg={msg} />
-      <div className="note">🔒 Bağışın escrow&apos;da bekler. Her teslimat için fatura ve teslim fotoğrafı yüklenir, onaylayıcı ve ayrı bir ödeme imzacısı kendi cüzdanlarıyla imzalar, sonra tedarikçiye ödenir. Platform ücreti %0. Test ağı: gerçek para yok.</div>
-      {address && <div className="note" style={{ fontSize: 12 }}>Test doların yoksa <a className="x" href="/zakat">Zekât cüzdanı</a> sayfasından demo bakiyesi yükleyebilirsin.</div>}
+      <div className="note">🔒 Your gift waits in escrow. For each delivery the charity uploads the invoice and a delivery photo, the approver and a separate release signer sign with their own wallets, and only then is the supplier paid. Platform fee 0%. Testnet: no real money.</div>
+      {address && <div className="note" style={{ fontSize: 12 }}>No test USDC? Load a demo balance on the <a className="x" href="/zakat">Zakat wallet</a> page.</div>}
     </div>
   );
 }
@@ -131,16 +131,16 @@ function EvidenceItem({ e }: { e: Evidence }) {
   return (
     <div className="grid" style={{ gap: 4, padding: "8px 0", borderTop: "1px dashed var(--line, #ddd)" }}>
       <div className="row between wrap note">
-        <span><b style={{ color: "var(--text)" }}>{e.kind === "invoice" ? "📄 Fatura" : "📷 Teslim fotoğrafı"}</b> · {e.name} · {(e.size / 1024).toFixed(0)} KB</span>
+        <span><b style={{ color: "var(--text)" }}>{e.kind === "invoice" ? "📄 Invoice" : "📷 Delivery photo"}</b> · {e.name} · {(e.size / 1024).toFixed(0)} KB</span>
         <span className="row" style={{ gap: 8 }}>
           {e.cid && <a className="x" href={ipfs(e.cid)} target="_blank" rel="noreferrer">IPFS</a>}
-          {e.anchorTx && <a className="x verify" href={expert("tx", e.anchorTx)} target="_blank" rel="noreferrer">✓ Hash zincirde</a>}
+          {e.anchorTx && <a className="x verify" href={expert("tx", e.anchorTx)} target="_blank" rel="noreferrer">✓ Hash on chain</a>}
         </span>
       </div>
       <div className="note mono" style={{ fontSize: 11, wordBreak: "break-all" }}>sha256 {e.sha256}</div>
       {e.audit && (
         <details className="audit-more">
-          <summary>Yapay zekâ denetçisi: risk {e.audit.score}/100 · {e.audit.flags.filter((f) => f.status === "fail" || f.status === "warn").length} işaret</summary>
+          <summary>Auditor: risk {e.audit.score}/100 · {e.audit.flags.filter((f) => f.status === "fail" || f.status === "warn").length} flags</summary>
           <div className="note" style={{ margin: "6px 0" }}>{e.audit.verdict}</div>
           {e.audit.flags.map((f) => (
             <div key={f.id} className="row note" style={{ gap: 8, alignItems: "start" }}>
@@ -148,7 +148,7 @@ function EvidenceItem({ e }: { e: Evidence }) {
               <span><b style={{ color: "var(--text)" }}>{f.label}:</b> {f.detail}</span>
             </div>
           ))}
-          <div className="note" style={{ marginTop: 6, fontSize: 12 }}>Denetçi kurallarla çalışır ve yalnızca işaretler; parayı durduramaz ya da onaylayamaz. Kararı onaylayıcılar verir.</div>
+          <div className="note" style={{ marginTop: 6, fontSize: 12 }}>The auditor runs on rules and only flags. It cannot stop or approve money; people decide.</div>
         </details>
       )}
     </div>
@@ -163,7 +163,7 @@ function EvidenceForm({ c, index, onDone }: { c: CampaignStellar; index: number;
   const { busy, msg, run } = useAction();
   const submit = () =>
     run("up", async () => {
-      if (!file) throw new Error("Dosya seç.");
+      if (!file) throw new Error("Choose a file.");
       const fd = new FormData();
       fd.append("file", file);
       fd.append("campaign", String(c.id));
@@ -175,29 +175,29 @@ function EvidenceForm({ c, index, onDone }: { c: CampaignStellar; index: number;
       await refreshCampaigns();
       onDone();
       return r.evidence.anchorTx ? { hash: r.evidence.anchorTx } : undefined;
-    }, "Yüklendi. Dosyanın hash'i Stellar'a yazıldı" + (kind === "invoice" ? ", denetçi faturayı inceledi." : "."));
+    }, "Uploaded. The file's hash was written to Stellar" + (kind === "invoice" ? " and the auditor checked the invoice." : "."));
   return (
     <div className="grid card pad" style={{ gap: 8, boxShadow: "none", background: "var(--surface-2)" }}>
       <div className="filter">
-        <button className={kind === "invoice" ? "on" : ""} onClick={() => setKind("invoice")}>Fatura (PDF)</button>
-        <button className={kind === "delivery" ? "on" : ""} onClick={() => setKind("delivery")}>Teslim fotoğrafı</button>
+        <button className={kind === "invoice" ? "on" : ""} onClick={() => setKind("invoice")}>Invoice (PDF)</button>
+        <button className={kind === "delivery" ? "on" : ""} onClick={() => setKind("delivery")}>Delivery photo</button>
       </div>
       <input type="file" accept={kind === "invoice" ? "application/pdf" : "image/*"} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       {kind === "invoice" && (
         <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8 }}>
-          <input className="input" placeholder="Kalem" value={f.item} onChange={(e) => setF({ ...f, item: e.target.value })} />
-          <input className="input" type="number" placeholder="Adet" value={f.qty} onChange={(e) => setF({ ...f, qty: Number(e.target.value) })} />
-          <input className="input" type="number" placeholder="Birim fiyat ($)" value={f.unit} onChange={(e) => setF({ ...f, unit: Number(e.target.value) })} />
+          <input className="input" placeholder="Item" value={f.item} onChange={(e) => setF({ ...f, item: e.target.value })} />
+          <input className="input" type="number" placeholder="Quantity" value={f.qty} onChange={(e) => setF({ ...f, qty: Number(e.target.value) })} />
+          <input className="input" type="number" placeholder="Unit price ($)" value={f.unit} onChange={(e) => setF({ ...f, unit: Number(e.target.value) })} />
           <select className="input" value={f.supplier} onChange={(e) => { const i = Number(e.target.value); setF({ ...f, supplier: i, vkn: i >= 0 ? SUPPLIERS[i].vkn : "" }); }}>
             {SUPPLIERS.map((s, i) => <option key={s.key} value={i}>{s.name}</option>)}
-            <option value={-1}>Kayıtsız tedarikçi</option>
+            <option value={-1}>Unregistered supplier</option>
           </select>
-          <input className="input" placeholder="Vergi no" value={f.vkn} onChange={(e) => setF({ ...f, vkn: e.target.value })} />
-          <input className="input" placeholder="Fatura no" value={f.invoiceNo} onChange={(e) => setF({ ...f, invoiceNo: e.target.value })} />
+          <input className="input" placeholder="Tax no." value={f.vkn} onChange={(e) => setF({ ...f, vkn: e.target.value })} />
+          <input className="input" placeholder="Invoice no." value={f.invoiceNo} onChange={(e) => setF({ ...f, invoiceNo: e.target.value })} />
           <input className="input" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
         </div>
       )}
-      <button className="btn sm" disabled={!!busy || !file} onClick={submit}>{busy ? "Yükleniyor…" : "Yükle ve hash'ini zincire yaz"}</button>
+      <button className="btn sm" disabled={!!busy || !file} onClick={submit}>{busy ? "Uploading…" : "Upload and anchor its hash"}</button>
       <MsgBox msg={msg} />
     </div>
   );
@@ -226,50 +226,50 @@ export function Milestones({ c }: { c: CampaignStellar }) {
         const delivered = m?.status === STATUS.delivered;
         const approved = !!m?.approved;
         const disputed = !!m?.disputed && !m?.resolved;
-        const chip = m?.released ? <span className="chip ok">Ödendi</span>
-          : disputed ? <span className="chip bad">İtirazda</span>
-          : m?.resolved ? <span className="chip">Hakem çözdü</span>
-          : approved ? <span className="chip ok">Onaylandı · 2. imza bekliyor</span>
-          : delivered ? <span className="chip warn">Onay bekliyor (1. imza)</span>
-          : <span className="chip">Teslimat bekleniyor</span>;
+        const chip = m?.released ? <span className="chip ok">Paid</span>
+          : disputed ? <span className="chip bad">Disputed</span>
+          : m?.resolved ? <span className="chip">Resolved by resolver</span>
+          : approved ? <span className="chip ok">Approved · waiting for release signature</span>
+          : delivered ? <span className="chip warn">Waiting for approval (1st signature)</span>
+          : <span className="chip">Waiting for delivery</span>;
         return (
           <div key={i} className="card pad grid" style={{ gap: 8, boxShadow: "none", border: "1px solid var(--line, #e5e5e5)" }}>
             <div className="row between wrap" style={{ gap: 8 }}>
-              <div><b>{i + 1}. {p.description}</b><div className="note">{$(p.amount)} · alıcı <a className="x mono" href={expert("account", p.receiver)} target="_blank" rel="noreferrer">{p.supplier >= 0 ? SUPPLIERS[p.supplier].name : short(p.receiver)}</a></div></div>
+              <div><b>{i + 1}. {p.description}</b><div className="note">{$(p.amount)} · receiver <a className="x mono" href={expert("account", p.receiver)} target="_blank" rel="noreferrer">{p.supplier >= 0 ? SUPPLIERS[p.supplier].name : short(p.receiver)}</a></div></div>
               {chip}
             </div>
-            {(disputed || m?.resolved) && <div className="note">İtiraz gerekçesi: {m!.disputeReason || "belirtilmedi"}</div>}
+            {(disputed || m?.resolved) && <div className="note">Dispute reason: {m!.disputeReason || "not given"}</div>}
             {ev.map((e) => <EvidenceItem key={e.id} e={e} />)}
-            {!ev.length && <div className="note">Henüz fatura ya da teslim fotoğrafı yok.</div>}
+            {!ev.length && <div className="note">No invoice or delivery photo yet.</div>}
 
             {address && (
               <div className="row wrap" style={{ gap: 8 }}>
                 {roles.includes("serviceProvider") && !m?.released && (
-                  <button className="btn ghost sm" onClick={() => setOpen(open === i ? null : i)}>Fatura / fotoğraf yükle</button>
+                  <button className="btn ghost sm" onClick={() => setOpen(open === i ? null : i)}>Upload invoice / photo</button>
                 )}
                 {can("serviceProvider") && !delivered && !m?.released && (
                   <button className="btn sm" disabled={!!busy || !hasInvoice || !hasPhoto}
-                    title={!hasInvoice || !hasPhoto ? "Önce fatura ve teslim fotoğrafı yükle" : ""}
-                    onClick={() => run("deliver" + i, () => twAct({ action: "deliver", contractId: c.contractId!, signer: address, index: i, evidence: evString(i) }), "Teslimat ve kanıtlar escrow'a yazıldı. Onaylayıcılar şimdi bakabilir.")}>
-                    Teslim edildi olarak işaretle
+                    title={!hasInvoice || !hasPhoto ? "Upload the invoice and a delivery photo first" : ""}
+                    onClick={() => run("deliver" + i, () => twAct({ action: "deliver", contractId: c.contractId!, signer: address, index: i, evidence: evString(i) }), "Delivery and evidence written to the escrow. The approver can review it now.")}>
+                    Mark as delivered
                   </button>
                 )}
                 {can("approver") && delivered && !approved && !disputed && !m?.released && (
-                  <button className="btn sm" disabled={!!busy} onClick={() => run("approve" + i, () => twAct({ action: "approve", contractId: c.contractId!, signer: address, index: i }), "Onayın kendi cüzdanınla zincire yazıldı.")}>Onayla (imza)</button>
+                  <button className="btn sm" disabled={!!busy} onClick={() => run("approve" + i, () => twAct({ action: "approve", contractId: c.contractId!, signer: address, index: i }), "Your approval was signed with your own wallet and is on chain.")}>Approve (sign)</button>
                 )}
                 {can("releaseSigner") && approved && !disputed && !m?.released && (
-                  <button className="btn sm" disabled={!!busy} onClick={() => run("release" + i, () => twAct({ action: "release", contractId: c.contractId!, signer: address, index: i }), `${$(p.amount)} tedarikçiye ödendi.`)}>Ödemeyi serbest bırak</button>
+                  <button className="btn sm" disabled={!!busy} onClick={() => run("release" + i, () => twAct({ action: "release", contractId: c.contractId!, signer: address, index: i }), `${$(p.amount)} paid to the supplier.`)}>Release payment</button>
                 )}
                 {can("approver") && delivered && !disputed && !m?.released && (
                   <span className="row" style={{ gap: 6 }}>
-                    <input className="input" style={{ maxWidth: 220 }} placeholder="İtiraz gerekçesi" value={reason} onChange={(e) => setReason(e.target.value)} />
-                    <button className="btn ghost sm" disabled={!!busy || reason.trim().length < 5} onClick={() => run("dispute" + i, () => twAct({ action: "dispute", contractId: c.contractId!, signer: address, index: i, reason: reason.trim() }), "İtiraz açıldı. Para hakem karar verene kadar kilitli.")}>İtiraz et</button>
+                    <input className="input" style={{ maxWidth: 220 }} placeholder="Reason for dispute" value={reason} onChange={(e) => setReason(e.target.value)} />
+                    <button className="btn ghost sm" disabled={!!busy || reason.trim().length < 5} onClick={() => run("dispute" + i, () => twAct({ action: "dispute", contractId: c.contractId!, signer: address, index: i, reason: reason.trim() }), "Dispute opened. The money is locked until the resolver decides.")}>Dispute</button>
                   </span>
                 )}
                 {can("disputeResolver") && disputed && !m?.resolved && (
                   <>
-                    <button className="btn sm" disabled={!!busy} onClick={() => run("res" + i, () => twAct({ action: "resolve", contractId: c.contractId!, signer: address, index: i, distributions: [{ address: p.receiver, amount: p.amount }] }), "Hakem kararı: tedarikçiye ödendi.")}>Hakem: tedarikçiye öde</button>
-                    <button className="btn ghost sm" disabled={!!busy} onClick={() => run("res" + i, () => twAct({ action: "resolve", contractId: c.contractId!, signer: address, index: i, distributions: refundSplit(c, p.amount) }), "Hakem kararı: bu aşamanın parası bağışçılara iade edildi.")}>Hakem: bağışçılara iade et</button>
+                    <button className="btn sm" disabled={!!busy} onClick={() => run("res" + i, () => twAct({ action: "resolve", contractId: c.contractId!, signer: address, index: i, distributions: [{ address: p.receiver, amount: p.amount }] }), "Resolver decision: paid to the supplier.")}>Resolver: pay supplier</button>
+                    <button className="btn ghost sm" disabled={!!busy} onClick={() => run("res" + i, () => twAct({ action: "resolve", contractId: c.contractId!, signer: address, index: i, distributions: refundSplit(c, p.amount) }), "Resolver decision: this milestone's money was refunded to donors.")}>Resolver: refund donors</button>
                   </>
                 )}
               </div>
@@ -303,11 +303,11 @@ export function CloseCampaign({ c }: { c: CampaignStellar }) {
   const left = c.escrow?.balance ?? 0;
   return (
     <div className="card pad grid" style={{ gap: 8 }}>
-      <h3 style={{ fontSize: 16 }}>Kampanyayı kapat</h3>
-      <div className="note">Bağımsız hakem olarak escrow&apos;da kalan {$(left, 2)} tutarı bağışçılara, yatırdıkları oranda iade edebilirsin.</div>
+      <h3 style={{ fontSize: 16 }}>Close campaign</h3>
+      <div className="note">As the independent resolver you can refund the {$(left, 2)} left in escrow to donors, in proportion to what each gave.</div>
       <button className="btn ghost sm" disabled={!!busy || left <= 0}
-        onClick={() => run("close", () => twAct({ action: "withdraw", contractId: c.contractId!, signer: address, distributions: refundSplit(c, left) }, { closeCampaign: c.id }), "Kalan para bağışçılara iade edildi, kampanya kapandı.")}>
-        Kapat ve iade et (imza)
+        onClick={() => run("close", () => twAct({ action: "withdraw", contractId: c.contractId!, signer: address, distributions: refundSplit(c, left) }, { closeCampaign: c.id }), "The remaining money was refunded to donors and the campaign is closed.")}>
+        Close and refund (sign)
       </button>
       <MsgBox msg={msg} />
     </div>

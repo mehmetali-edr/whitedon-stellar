@@ -17,11 +17,11 @@ export async function POST(req: Request) {
     const campaign = Number(fd.get("campaign"));
     const milestone = Number(fd.get("milestone"));
     const kind = fd.get("kind") === "delivery" ? "delivery" : "invoice";
-    if (!(file instanceof File)) return NextResponse.json({ error: "Dosya yok" }, { status: 400 });
-    if (file.size > MAX) return NextResponse.json({ error: "Dosya 8 MB'tan büyük" }, { status: 400 });
-    if (!OK_MIME.test(file.type)) return NextResponse.json({ error: "Yalnızca PDF veya fotoğraf" }, { status: 400 });
-    if (!PLANS[campaign]?.[milestone]) return NextResponse.json({ error: "Bilinmeyen aşama" }, { status: 400 });
-    if (kind === "invoice" && file.type !== "application/pdf") return NextResponse.json({ error: "Fatura PDF olmalı" }, { status: 400 });
+    if (!(file instanceof File)) return NextResponse.json({ error: "No file" }, { status: 400 });
+    if (file.size > MAX) return NextResponse.json({ error: "The file is larger than 8 MB" }, { status: 400 });
+    if (!OK_MIME.test(file.type)) return NextResponse.json({ error: "PDF or photo only" }, { status: 400 });
+    if (!PLANS[campaign]?.[milestone]) return NextResponse.json({ error: "Unknown milestone" }, { status: 400 });
+    if (kind === "invoice" && file.type !== "application/pdf") return NextResponse.json({ error: "The invoice must be a PDF" }, { status: 400 });
     let line: InvoiceLine | undefined;
     if (kind === "invoice") {
       line = {
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
         invoiceNo: String(fd.get("invoiceNo") ?? "").trim().slice(0, 30),
         date: String(fd.get("date") ?? "").slice(0, 10),
       };
-      if (!line.qty || !line.unit || !line.item) return NextResponse.json({ error: "Adet, kalem ve birim fiyat gerekli" }, { status: 400 });
+      if (!line.qty || !line.unit || !line.item) return NextResponse.json({ error: "Quantity, item and unit price are required" }, { status: 400 });
     }
     const ev = await addEvidence({ campaign, milestone, kind, name: file.name, mime: file.type, bytes: Buffer.from(await file.arrayBuffer()), line });
     return NextResponse.json({ evidence: ev });

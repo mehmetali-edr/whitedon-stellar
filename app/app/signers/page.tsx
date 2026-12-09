@@ -12,26 +12,26 @@ export default function Signers() {
   const roles = rolesOf(address, s);
   return (
     <>
-      <div className="testnet-banner"><b>Test ağı.</b> Gerçek para yok. Her onay, ödeme, itiraz ve hakem kararı rol sahibinin kendi cüzdanıyla imzalanır; sunucuda onaylayıcı anahtarı yoktur.</div>
+      <div className="testnet-banner"><b>Testnet.</b> No real money. Every approval, release, dispute and resolution is signed in the role holder's own wallet; the server holds no role keys.</div>
       <div className="section-title page-hero">
         <div>
-          <span className="eyebrow">Onay paneli</span>
-          <h1 style={{ fontSize: 30 }}>Teslimatları onayla, ödemeyi serbest bırak, gerekirse itiraz et</h1>
+          <span className="eyebrow">Approvals</span>
+          <h1 style={{ fontSize: 30 }}>Approve deliveries, release payments, dispute when needed</h1>
           <p className="muted" style={{ margin: "8px 0 0", maxWidth: 700 }}>
-            Cüzdanını bağla. Escrow kontratında hangi rolün varsa o düğmeleri görürsün: kuruluş kanıt yükler ve teslimatı bildirir,
-            bağımsız onaylayıcı onaylar, ayrı bir ödeme imzacısı parayı serbest bırakır, bağımsız hakem itirazları çözer.
+            Connect your wallet. You see the buttons for whatever role you hold in the escrow contracts: the charity uploads evidence and reports deliveries,
+            the independent approver approves, a separate release signer releases the money, and the independent resolver settles disputes.
           </p>
         </div>
         <WalletLine />
       </div>
-      {address && !roles.length && <div className="card pad note">Bu cüzdanın hiçbir escrow&apos;da rolü yok. Bağış yapmak için bir <Link className="x" href="/#campaigns">kampanya</Link> seç.</div>}
-      {!s?.twReady && <div className="card pad note">Trustless Work API anahtarı henüz eklenmedi; escrow&apos;lar kurulunca düğmeler çalışacak.</div>}
+      {address && !roles.length && <div className="card pad note">This wallet has no role in any escrow. To give, pick a <Link className="x" href="/#campaigns">campaign</Link>.</div>}
+      {!s?.twReady && <div className="card pad note">The Trustless Work API key is not set; the buttons will work once the escrows are reachable.</div>}
       <div className="grid" style={{ gap: 18 }}>
         {(s?.campaigns ?? []).map((c) => (
           <div key={c.id} className="card pad grid" style={{ gap: 10 }}>
             <div className="row between wrap">
               <h2 style={{ fontSize: 18 }}><Link className="x" href={`/campaign/${c.slug}`}>{metaById(c.id)?.title}</Link></h2>
-              {c.closedAt && <span className="chip">Kapandı</span>}
+              {c.closedAt && <span className="chip">Closed</span>}
             </div>
             <Milestones c={c} />
           </div>

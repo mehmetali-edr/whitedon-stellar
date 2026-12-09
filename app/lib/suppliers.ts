@@ -7,19 +7,19 @@ export type Supplier = { key: string; name: string; vkn: string; city: string; s
 
 /** Index = supplier1..3 testnet accounts (the milestone receivers). */
 export const SUPPLIERS: Supplier[] = [
-  { key: cfg.suppliers[0], name: "Kuzey Tekstil ve Hijyen Ltd.", vkn: "4820193752", city: "Kayseri", since: 2012, sectors: ["textile", "hygiene"] },
-  { key: cfg.suppliers[1], name: "Anadolu Gıda Dağıtım A.Ş.", vkn: "7345210985", city: "Malatya", since: 2009, sectors: ["food", "hygiene"] },
-  { key: cfg.suppliers[2], name: "Ege Kamp ve Çadır San.", vkn: "6018472637", city: "İzmir", since: 2016, sectors: ["camp", "textile"] },
+  { key: cfg.suppliers[0], name: "Kuzey Textiles & Hygiene Ltd.", vkn: "4820193752", city: "Kayseri", since: 2012, sectors: ["textile", "hygiene"] },
+  { key: cfg.suppliers[1], name: "Anadolu Food Distribution Inc.", vkn: "7345210985", city: "Malatya", since: 2009, sectors: ["food", "hygiene"] },
+  { key: cfg.suppliers[2], name: "Ege Camping & Tents Co.", vkn: "6018472637", city: "Izmir", since: 2016, sectors: ["camp", "textile"] },
 ];
 
 export const supplierByKey = (k: string) => SUPPLIERS.find((s) => s.key === k);
 
-export const SECTOR_TR: Record<string, string> = {
-  textile: "tekstil", hygiene: "hijyen", food: "gıda", camp: "kamp ve çadır", books: "kitap ve kırtasiye",
-  construction: "inşaat malzemesi", animal: "hayvan bakımı", agri: "fidan ve tarım", education: "eğitim",
+export const SECTOR_LABEL: Record<string, string> = {
+  textile: "textiles", hygiene: "hygiene", food: "food", camp: "camping and tents", books: "books and stationery",
+  construction: "building materials", animal: "animal care", agri: "saplings and farming", education: "education",
 };
 
-/** Vergi Kimlik Numarası checksum (10 digits). A wrong checksum means the number was made up or mistyped. */
+/** Turkish tax number (VKN) checksum (10 digits). A wrong checksum means the number was made up or mistyped. */
 export function validVkn(v: string) {
   if (!/^\d{10}$/.test(v)) return false;
   const d = [...v].map(Number);

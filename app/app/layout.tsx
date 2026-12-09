@@ -16,14 +16,14 @@ const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"] });
 const serif = Instrument_Serif({ variable: "--font-serif", subsets: ["latin", "latin-ext"], weight: "400", style: ["normal", "italic"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("http://localhost:3500"),
-  title: "WhiteDon · Bağışın nereye gittiğini gör",
-  description: "Stellar testnet demosu: zekât cüzdanı ve Trustless Work escrow ile teslimat başına ödenen, faturası zincirde izlenen bağışlar.",
+  metadataBase: new URL("https://whitedon-stellar.vercel.app"),
+  title: "WhiteDon · See where your gift goes",
+  description: "A Stellar testnet demo: a zakat wallet and Trustless Work escrows that pay suppliers per delivery, with every invoice traceable on chain.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="tr" data-theme="light" suppressHydrationWarning className={`${sans.variable} ${mono.variable} ${serif.variable}`}>
+    <html lang="en" data-theme="light" suppressHydrationWarning className={`${sans.variable} ${mono.variable} ${serif.variable}`}>
       <head>
         <TranslateGuard />
       </head>

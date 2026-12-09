@@ -7,26 +7,26 @@ export type MilestonePlan = { description: string; amount: number; receiver: str
 
 export const PLANS: Record<number, MilestonePlan[]> = {
   1: [
-    { description: "160 aile çadırı (4 kişilik), Ege Kamp ve Çadır", amount: 24000, receiver: S.supplier3, supplier: 2 },
-    { description: "1.200 battaniye ve hijyen seti, Kuzey Tekstil", amount: 14000, receiver: S.supplier1, supplier: 0 },
-    { description: "30 gün sıcak yemek, Anadolu Gıda", amount: 12000, receiver: S.supplier2, supplier: 1 },
+    { description: "160 family tents (4-person), Ege Camping & Tents", amount: 24000, receiver: S.supplier3, supplier: 2 },
+    { description: "1,200 blankets and hygiene kits, Kuzey Textiles", amount: 14000, receiver: S.supplier1, supplier: 0 },
+    { description: "30 days of hot meals, Anadolu Food", amount: 12000, receiver: S.supplier2, supplier: 1 },
   ],
   2: [
-    { description: "2.400 kitap ve raf sistemi", amount: 9000, receiver: S.supplier1, supplier: 0 },
-    { description: "Okuma köşesi mobilyası ve kurulum", amount: 3000, receiver: S.supplier3, supplier: 2 },
+    { description: "2,400 books and a shelving system", amount: 9000, receiver: S.supplier1, supplier: 0 },
+    { description: "Reading corner furniture and installation", amount: 3000, receiver: S.supplier3, supplier: 2 },
   ],
   3: [
-    { description: "Çatı iskelesi ve eski kaplamanın sökümü", amount: 6000, receiver: S.supplier3, supplier: 2 },
-    { description: "Yeni çatı kaplaması ve yalıtım", amount: 12000, receiver: S.supplier1, supplier: 0 },
+    { description: "Roof scaffolding and removal of the old roof", amount: 6000, receiver: S.supplier3, supplier: 2 },
+    { description: "New roofing and insulation", amount: 12000, receiver: S.supplier1, supplier: 0 },
   ],
-  4: [{ description: "Isıtmalı kış barınağı modülleri", amount: 8000, receiver: S.supplier3, supplier: 2 }],
+  4: [{ description: "Heated winter shelter units", amount: 8000, receiver: S.supplier3, supplier: 2 }],
   5: [
-    { description: "10.000 fidan", amount: 9000, receiver: S.supplier2, supplier: 1 },
-    { description: "Dikim ekibi ve sulama", amount: 6000, receiver: S.supplier1, supplier: 0 },
+    { description: "10,000 saplings", amount: 9000, receiver: S.supplier2, supplier: 1 },
+    { description: "Planting crew and irrigation", amount: 6000, receiver: S.supplier1, supplier: 0 },
   ],
   6: [
-    { description: "Güz dönemi bursları (40 öğrenci)", amount: 12000, receiver: S.org, supplier: -1 },
-    { description: "Bahar dönemi bursları (40 öğrenci)", amount: 12000, receiver: S.org, supplier: -1 },
+    { description: "Autumn term stipends (40 students)", amount: 12000, receiver: S.org, supplier: -1 },
+    { description: "Spring term stipends (40 students)", amount: 12000, receiver: S.org, supplier: -1 },
   ],
 };
 
@@ -48,15 +48,15 @@ export const ROLES = {
   disputeResolver: S.resolver,
 };
 
-export const ROLE_TR: Record<string, string> = {
-  approver: "Onaylayıcı",
-  serviceProvider: "Kuruluş",
-  releaseSigner: "Ödemeyi serbest bırakan",
-  disputeResolver: "Bağımsız hakem",
+export const ROLE_LABEL: Record<string, string> = {
+  approver: "Approver",
+  serviceProvider: "Charity",
+  releaseSigner: "Release signer",
+  disputeResolver: "Independent resolver",
   platform: "Platform",
-  admin: "Yönetici",
-  observer: "Gözlemci",
+  admin: "Admin",
+  observer: "Observer",
 };
 
 /** Milestone status strings we write into the escrow. */
-export const STATUS = { pending: "Bekliyor", delivered: "Teslim edildi" } as const;
+export const STATUS = { pending: "Pending", delivered: "Delivered" } as const;

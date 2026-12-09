@@ -5,7 +5,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { Memo, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import prices from "./prices.json";
-import { SUPPLIERS, SECTOR_TR, validVkn } from "./suppliers";
+import { SUPPLIERS, SECTOR_LABEL, validVkn } from "./suppliers";
 import { PLANS } from "./milestones";
 import { PASSPHRASE } from "./stellar";
 import { horizon, stellarKey } from "./stellarServer";
@@ -43,7 +43,7 @@ async function pin(bytes: Buffer, name: string, mime: string): Promise<string | 
   fd.append("network", "public");
   const r = await fetch("https://uploads.pinata.cloud/v3/files", { method: "POST", headers: { Authorization: `Bearer ${process.env.PINATA_JWT}` }, body: fd });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error("IPFS yüklemesi başarısız: " + (j?.error?.message ?? r.status));
+  if (!r.ok) throw new Error("IPFS upload failed: " + (j?.error?.message ?? r.status));
   return j?.data?.cid ?? null;
 }
 export const ipfsUrl = (cid: string) => `https://ipfs.io/ipfs/${cid}`;
@@ -73,40 +73,40 @@ export function auditLine(campaign: number, milestone: number, line: InvoiceLine
   const p = priceFor(line.item);
   if (p) {
     const st = line.unit > p.max * 1.5 ? "fail" : line.unit > p.max ? "warn" : line.unit < p.min * 0.5 ? "warn" : "ok";
-    flags.push({ id: "price", label: "Piyasa fiyatı", status: st, points: st === "fail" ? 40 : st === "warn" ? 15 : 0,
-      detail: `${p.tr}: birim $${line.unit}, piyasa aralığı $${p.min}–$${p.max}.` });
-  } else flags.push({ id: "price", label: "Piyasa fiyatı", status: "na", points: 5, detail: "Bu kalem için referans fiyat yok; bir insan bakmalı." });
+    flags.push({ id: "price", label: "Market price", status: st, points: st === "fail" ? 40 : st === "warn" ? 15 : 0,
+      detail: `${p.name}: unit $${line.unit}, market range $${p.min}–$${p.max}.` });
+  } else flags.push({ id: "price", label: "Market price", status: "na", points: 5, detail: "No reference price for this item; a person should check it." });
 
   const sup = line.supplier >= 0 ? SUPPLIERS[line.supplier] : null;
   flags.push(sup
-    ? { id: "supplier", label: "Kayıtlı tedarikçi", status: "ok", points: 0, detail: `${sup.name}, ${sup.city}, ${sup.since}'den beri kayıtlı.` }
-    : { id: "supplier", label: "Kayıtlı tedarikçi", status: "warn", points: 20, detail: "Tedarikçi kayıtlı listede yok." });
+    ? { id: "supplier", label: "Registered supplier", status: "ok", points: 0, detail: `${sup.name}, ${sup.city}, registered since ${sup.since}.` }
+    : { id: "supplier", label: "Registered supplier", status: "warn", points: 20, detail: "The supplier is not on the registered list." });
   const vknOk = validVkn(line.vkn);
-  flags.push({ id: "vkn", label: "Vergi numarası", status: vknOk ? (sup && sup.vkn !== line.vkn ? "fail" : "ok") : "fail", points: vknOk ? (sup && sup.vkn !== line.vkn ? 30 : 0) : 30,
-    detail: !vknOk ? "Vergi numarasının kontrol hanesi tutmuyor." : sup && sup.vkn !== line.vkn ? "Vergi numarası kayıtlı tedarikçininkiyle eşleşmiyor." : "Kontrol hanesi doğru." });
+  flags.push({ id: "vkn", label: "Tax number", status: vknOk ? (sup && sup.vkn !== line.vkn ? "fail" : "ok") : "fail", points: vknOk ? (sup && sup.vkn !== line.vkn ? 30 : 0) : 30,
+    detail: !vknOk ? "The tax number's check digit is wrong." : sup && sup.vkn !== line.vkn ? "The tax number does not match the registered supplier's." : "The check digit is valid." });
   if (sup && p) {
     const fit = sup.sectors.includes(p.sector);
-    flags.push({ id: "sector", label: "Sektör uyumu", status: fit ? "ok" : "warn", points: fit ? 0 : 15,
-      detail: fit ? `Tedarikçi ${SECTOR_TR[p.sector] ?? p.sector} sektöründe.` : `Tedarikçi bu sektörde (${SECTOR_TR[p.sector] ?? p.sector}) kayıtlı değil.` });
+    flags.push({ id: "sector", label: "Sector fit", status: fit ? "ok" : "warn", points: fit ? 0 : 15,
+      detail: fit ? `The supplier works in ${SECTOR_LABEL[p.sector] ?? p.sector}.` : `The supplier is not registered for this sector (${SECTOR_LABEL[p.sector] ?? p.sector}).` });
   }
   if (plan) {
     const ok = total <= plan.amount * 1.001;
     const recv = sup ? sup.key === plan.receiver : plan.supplier === -1;
-    flags.push({ id: "milestone", label: "Aşama tutarı ve alıcı", status: ok && recv ? "ok" : "fail", points: ok && recv ? 0 : 35,
-      detail: `Fatura $${total.toLocaleString("tr-TR")}, aşama $${plan.amount.toLocaleString("tr-TR")}.${recv ? "" : " Ödeme aşamanın alıcısına değil başka birine gidecek."}` });
+    flags.push({ id: "milestone", label: "Milestone amount and receiver", status: ok && recv ? "ok" : "fail", points: ok && recv ? 0 : 35,
+      detail: `Invoice $${total.toLocaleString("en-US")}, milestone $${plan.amount.toLocaleString("en-US")}.${recv ? "" : " The payment would go to someone other than the milestone's receiver."}` });
   }
   const reused = others.find((o) => o.line && o.line.invoiceNo && o.line.invoiceNo === line.invoiceNo && o.line.vkn === line.vkn);
-  flags.push({ id: "invoice-no", label: "Fatura numarası", status: !line.invoiceNo ? "warn" : reused ? "fail" : "ok", points: !line.invoiceNo ? 10 : reused ? 40 : 0,
-    detail: !line.invoiceNo ? "Fatura numarası girilmemiş." : reused ? `Bu numara daha önce kampanya #${reused.campaign} için kullanılmış.` : "Daha önce kullanılmamış." });
+  flags.push({ id: "invoice-no", label: "Invoice number", status: !line.invoiceNo ? "warn" : reused ? "fail" : "ok", points: !line.invoiceNo ? 10 : reused ? 40 : 0,
+    detail: !line.invoiceNo ? "No invoice number given." : reused ? `This number was already used for campaign #${reused.campaign}.` : "Not used before." });
   const d = Date.parse(line.date);
   const age = (Date.now() - d) / 86400000;
-  flags.push({ id: "date", label: "Fatura tarihi", status: isNaN(d) ? "warn" : age < -1 ? "fail" : age > 90 ? "warn" : "ok", points: isNaN(d) ? 10 : age < -1 ? 30 : age > 90 ? 10 : 0,
-    detail: isNaN(d) ? "Tarih yok." : age < -1 ? "Tarih gelecekte." : age > 90 ? "Fatura 90 günden eski." : "Tarih makul." });
+  flags.push({ id: "date", label: "Invoice date", status: isNaN(d) ? "warn" : age < -1 ? "fail" : age > 90 ? "warn" : "ok", points: isNaN(d) ? 10 : age < -1 ? 30 : age > 90 ? 10 : 0,
+    detail: isNaN(d) ? "No date." : age < -1 ? "The date is in the future." : age > 90 ? "The invoice is older than 90 days." : "The date is plausible." });
   const score = Math.min(100, flags.reduce((s, f) => s + f.points, 0));
   const bad = flags.filter((f) => f.status === "fail" || f.status === "warn");
   const verdict = bad.length === 0
-    ? "Denetçi bir sorun bulmadı. Karar yine de iki onaylayıcının."
-    : `Denetçi ${bad.length} konuyu işaretledi: ${bad.map((f) => f.label.toLowerCase()).join(", ")}. Onaylayıcılar bakmadan onay vermemeli; gerekirse itiraz açabilirler.`;
+    ? "The auditor found no issue. The approver and the release signer still decide."
+    : `The auditor flagged ${bad.length} issue${bad.length > 1 ? "s" : ""}: ${bad.map((f) => f.label.toLowerCase()).join(", ")}. The approver should check before approving and can open a dispute.`;
   return { score, flags, verdict, mode: "rules" as const };
 }
 
@@ -115,7 +115,7 @@ export async function addEvidence(input: { campaign: number; milestone: number; 
   const sha256 = createHash("sha256").update(input.bytes).digest("hex");
   const all = await listEvidence();
   const dup = all.find((e) => e.sha256 === sha256);
-  if (dup) throw new Error(`Bu dosya daha önce yüklenmiş (kampanya #${dup.campaign}, aşama ${dup.milestone + 1}).`);
+  if (dup) throw new Error(`This file was already uploaded (campaign #${dup.campaign}, milestone ${dup.milestone + 1}).`);
   const [cid, anchorTx] = await Promise.all([pin(input.bytes, input.name, input.mime), anchor(sha256).catch(() => null)]);
   const ev: Evidence = {
     id: sha256.slice(0, 16),

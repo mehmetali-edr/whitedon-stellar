@@ -32,9 +32,9 @@ export const fromUnits = (v: bigint | string | number) => Number(v) / 10 ** DEC;
 
 export type Madhhab = 0 | 1 | 2;
 export const MADHHABS: { id: Madhhab; label: string; rule: string }[] = [
-  { id: 0, label: "Hanefi", rule: "Yalnızca yılın başı ve sonu önemli; yıl içinde nisabın altına inmek havli bozmaz (tamamen sıfırlanmadıkça)." },
-  { id: 1, label: "Şafii", rule: "Yıl içinde nisabın altına inilirse havl yeniden başlar." },
-  { id: 2, label: "Hanbeli", rule: "Yıl içinde nisabın altına inilirse havl yeniden başlar." },
+  { id: 0, label: "Hanafi", rule: "Only the start and end of the year count; dropping below nisab during the year does not break the hawl (unless wealth goes to zero)." },
+  { id: 1, label: "Shafi'i", rule: "If wealth drops below nisab during the year, the hawl starts again." },
+  { id: 2, label: "Hanbali", rule: "If wealth drops below nisab during the year, the hawl starts again." },
 ];
 
 export type Hawl = { start: number; madhhab: Madhhab; year: number };
@@ -75,14 +75,14 @@ export async function submitSigned(signedXdr: string) {
   const s = server();
   const tx = TransactionBuilder.fromXDR(signedXdr, PASSPHRASE);
   const sent = await s.sendTransaction(tx);
-  if (sent.status === "ERROR") throw new Error("Ağ işlemi reddetti (" + sent.hash + ")");
+  if (sent.status === "ERROR") throw new Error("The network rejected the transaction (" + sent.hash + ")");
   for (let i = 0; i < 40; i++) {
     const r = await s.getTransaction(sent.hash);
     if (r.status === "SUCCESS") return { hash: sent.hash, value: r.returnValue ? scValToNative(r.returnValue) : undefined };
-    if (r.status === "FAILED") throw new Error("İşlem zincirde başarısız oldu: " + sent.hash);
+    if (r.status === "FAILED") throw new Error("The transaction failed on chain: " + sent.hash);
     await new Promise((res) => setTimeout(res, 1500));
   }
-  throw new Error("Test ağı yavaş. İşlemi birazdan stellar.expert'te kontrol et: " + sent.hash);
+  throw new Error("Testnet is slow. Check the transaction on stellar.expert in a moment: " + sent.hash);
 }
 
 // ---------------------------------------------------------------- argument encoders
@@ -108,14 +108,14 @@ export const a = {
 };
 
 const ERRORS: Record<number, string> = {
-  1: "Havl başlamamış.",
-  2: "Havl henüz dolmadı.",
-  3: "Niyet onayı olmadan zekât ödenmez.",
-  4: "Beyan edilen varlık nisabın altında.",
-  5: "Geçersiz tutar.",
-  6: "Ödemede zekât payı yok.",
-  7: "Havl zaten başlamış.",
-  8: "Geçersiz ayar.",
+  1: "The hawl has not started.",
+  2: "The hawl is not complete yet.",
+  3: "Zakat cannot be paid without confirming the niyyah.",
+  4: "The declared wealth is below nisab.",
+  5: "Invalid amount.",
+  6: "The payment has no zakat part.",
+  7: "The hawl has already started.",
+  8: "Invalid setting.",
 };
 export function contractError(msg: string) {
   const m = /Error\(Contract, #(\d+)\)/.exec(msg);

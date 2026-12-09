@@ -3,9 +3,9 @@
 import { metaById } from "./catalog";
 import type { CampaignsState, CampaignStellar } from "./useCampaigns";
 
-export const usdFmt = (n: number, d = 0) => "$" + n.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
-export const donorTag = (addr: string) => "Bağışçı #" + addr.slice(1, 5);
-export const campaignName = (id: number) => metaById(id)?.title ?? `Kampanya #${id}`;
+export const usdFmt = (n: number, d = 0) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+export const donorTag = (addr: string) => "Donor #" + addr.slice(1, 5);
+export const campaignName = (id: number) => metaById(id)?.title ?? `Campaign #${id}`;
 export const unix = (iso?: string) => (iso ? Math.floor(Date.parse(iso) / 1000) : 0);
 
 export function progress(c?: CampaignStellar) {
@@ -29,15 +29,15 @@ export function totals(s: CampaignsState | null) {
 export type Activity = { id: string; t: number; k: "in" | "paid" | "held" | "pending" | "veto" | "zakat"; title: string; sub: string; who: string; tx?: string };
 
 const EVENT_TR: Record<string, { k: Activity["k"]; t: string }> = {
-  fund: { k: "in", t: "Bağış escrow'a yatırıldı" },
-  release: { k: "paid", t: "Tedarikçiye ödendi" },
-  approve: { k: "pending", t: "Onaylayıcı teslimatı onayladı" },
-  deliver: { k: "pending", t: "Kuruluş teslimatı ve kanıtı bildirdi" },
-  dispute: { k: "veto", t: "İtiraz açıldı" },
-  resolve: { k: "held", t: "Hakem itirazı çözdü" },
-  withdraw: { k: "veto", t: "Kalan para bağışçılara iade edildi" },
-  status: { k: "pending", t: "Teslimat bildirildi" },
-  deploy: { k: "pending", t: "Escrow kuruldu" },
+  fund: { k: "in", t: "Donation deposited into escrow" },
+  release: { k: "paid", t: "Supplier paid" },
+  approve: { k: "pending", t: "Approver approved the delivery" },
+  deliver: { k: "pending", t: "Charity reported the delivery and evidence" },
+  dispute: { k: "veto", t: "Dispute opened" },
+  resolve: { k: "held", t: "Resolver settled the dispute" },
+  withdraw: { k: "veto", t: "Remaining funds refunded to donors" },
+  status: { k: "pending", t: "Delivery reported" },
+  deploy: { k: "pending", t: "Escrow created" },
 };
 function eventLabel(kind: string) {
   const key = Object.keys(EVENT_TR).find((k) => kind.toLowerCase().includes(k));
@@ -50,7 +50,7 @@ export function activity(s: CampaignsState | null, limit = 30): Activity[] {
   for (const c of s.campaigns) {
     const name = campaignName(c.id);
     c.escrow?.deposits.forEach((d, i) =>
-      out.push({ id: `d-${c.id}-${i}-${d.tx}`, t: unix(d.at), k: (d.kind === "zakat" ? "zakat" : "in") as Activity["k"], title: `${usdFmt(d.amount)} ${d.kind === "zakat" ? "zekât" : d.kind === "sadaqah" ? "sadaka" : "bağış"}`, sub: name, who: donorTag(d.from), tx: d.tx })
+      out.push({ id: `d-${c.id}-${i}-${d.tx}`, t: unix(d.at), k: (d.kind === "zakat" ? "zakat" : "in") as Activity["k"], title: `${usdFmt(d.amount)} ${d.kind === "zakat" ? "zakat" : d.kind === "sadaqah" ? "sadaqah" : "donation"}`, sub: name, who: donorTag(d.from), tx: d.tx })
     );
     c.escrow?.events
       .filter((e) => !/fund|deposit/i.test(e.kind))
@@ -64,7 +64,7 @@ export function activity(s: CampaignsState | null, limit = 30): Activity[] {
         id: `v-${e.id}`,
         t: e.at,
         k: flagged ? "held" : "pending",
-        title: e.kind === "invoice" ? (flagged ? `Fatura işaretlendi · risk ${e.audit!.score}` : "Fatura yüklendi") : "Teslim fotoğrafı yüklendi",
+        title: e.kind === "invoice" ? (flagged ? `Invoice flagged · risk ${e.audit!.score}` : "Invoice uploaded") : "Delivery photo uploaded",
         sub: c.plan[e.milestone]?.description ?? name,
         who: name,
         tx: e.anchorTx ?? undefined,

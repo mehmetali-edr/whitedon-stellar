@@ -9,10 +9,10 @@ import { addLog, escrowIds, invalidateEscrow, readLog } from "@/lib/tw";
 
 export async function POST(req: Request) {
   const { hash } = (await req.json().catch(() => ({}))) as { hash?: string };
-  if (typeof hash !== "string" || !/^[0-9a-f]{64}$/i.test(hash)) return NextResponse.json({ error: "Geçersiz işlem" }, { status: 400 });
+  if (typeof hash !== "string" || !/^[0-9a-f]{64}$/i.test(hash)) return NextResponse.json({ error: "Invalid transaction" }, { status: 400 });
   const rpc = server();
   const tx = await rpc.getTransaction(hash);
-  if (tx.status !== "SUCCESS") return NextResponse.json({ error: "İşlem bulunamadı ya da başarısız" }, { status: 400 });
+  if (tx.status !== "SUCCESS") return NextResponse.json({ error: "Transaction not found or failed" }, { status: 400 });
   const ev = await rpc.getEvents({ startLedger: tx.ledger, endLedger: tx.ledger + 1, filters: [{ type: "contract", contractIds: [ZAKAT_ID] }], limit: 100 });
   const ids = await escrowIds();
   const byEscrow = new Map(Object.entries(ids).map(([k, v]) => [v, Number(k)]));

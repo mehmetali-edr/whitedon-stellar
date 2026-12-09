@@ -23,7 +23,7 @@ export type CampaignsState = {
   roles: { approver: string; serviceProvider: string; platformAddress: string; releaseSigner: string; disputeResolver: string };
   twReady: boolean;
   ipfsReady: boolean;
-  storage: "file" | "upstash";
+  storage: "file" | "upstash" | "temporary";
 };
 
 let state: CampaignsState | null = null;

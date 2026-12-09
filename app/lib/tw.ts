@@ -14,7 +14,7 @@ export const twReady = () => !!process.env.TRUSTLESS_WORK_API_KEY?.trim();
 const T = "multi-release";
 
 async function call<R = Record<string, unknown>>(method: "GET" | "POST", path: string, body?: Record<string, unknown>): Promise<R> {
-  if (!twReady()) throw new Error("Trustless Work API anahtarı yok (app/.env.local içinde TRUSTLESS_WORK_API_KEY).");
+  if (!twReady()) throw new Error("No Trustless Work API key (TRUSTLESS_WORK_API_KEY in app/.env.local).");
   const url = new URL(TW_URL + path);
   if (method === "GET" && body) for (const [k, v] of Object.entries(body)) url.searchParams.set(k, String(v));
   const r = await fetch(url, {
@@ -50,7 +50,7 @@ export async function saveEscrowId(campaign: number, contractId: string) {
 export function deployPayload(campaign: number) {
   const meta = CAMPAIGNS.find((c) => c.id === campaign);
   const plan = PLANS[campaign];
-  if (!meta || !plan) throw new Error("Bilinmeyen kampanya");
+  if (!meta || !plan) throw new Error("Unknown campaign");
   return {
     signer: ROLES.serviceProvider,
     engagementId: `whitedon-${meta.slug}`,
@@ -181,13 +181,13 @@ export async function build(a: TwAction): Promise<string> {
       r = await call("POST", `${P}/withdraw-remaining-funds`, { contractId: a.contractId, disputeResolver: a.signer, distributions: a.distributions });
       break;
   }
-  if (!r.unsignedTransaction) throw new Error("Trustless Work işlem döndürmedi");
+  if (!r.unsignedTransaction) throw new Error("Trustless Work returned no transaction");
   return r.unsignedTransaction;
 }
 
 export async function deployXdr(campaign: number) {
   const r = await call<{ unsignedTransaction?: string }>("POST", `/deployer/${T}`, deployPayload(campaign));
-  if (!r.unsignedTransaction) throw new Error("Trustless Work deploy işlemi döndürmedi");
+  if (!r.unsignedTransaction) throw new Error("Trustless Work returned no deploy transaction");
   return r.unsignedTransaction;
 }
 

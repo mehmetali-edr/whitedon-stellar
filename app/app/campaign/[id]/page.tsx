@@ -12,24 +12,24 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
   const { id } = use(params);
   const meta = metaBySlug(id);
   const s = useCampaigns();
-  if (!meta) return <div className="card pad">Kampanya bulunamadı. <Link className="x" href="/">Ana sayfaya dön</Link></div>;
+  if (!meta) return <div className="card pad">Campaign not found. <Link className="x" href="/">Back to home</Link></div>;
   const c = s?.campaigns.find((x) => x.id === meta.id);
 
   return (
     <>
-      <div className="testnet-banner"><b>Test ağı.</b> Gerçek para yok, tutarlar Circle testnet USDC (değersiz test parası). Platform ücreti %0.</div>
+      <div className="testnet-banner"><b>Testnet.</b> No real money: amounts are Circle testnet USDC, which has no value. Platform fee 0%.</div>
       <section className="c-head">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={meta.photo} alt="" />
         <div className="grid" style={{ gap: 12 }}>
           <div className="row wrap">
-            {meta.urgent && <span className="chip urgent">Acil</span>}
+            {meta.urgent && <span className="chip urgent">Urgent</span>}
             <span className="chip">{CATEGORIES[meta.category].icon} {CATEGORIES[meta.category].label}</span>
-            <span className="chip">{c?.zakatEligible ? "Zekât kabul eder" : "Sadaka (zekât kabul etmez)"}</span>
+            <span className="chip">{c?.zakatEligible ? "Accepts zakat" : "Sadaqah only (no zakat)"}</span>
             <span className="chip">{meta.location}</span>
           </div>
           <h1>{meta.title}</h1>
-          <div style={{ color: "#ddd3ff" }}>Düzenleyen: {meta.org}</div>
+          <div style={{ color: "#ddd3ff" }}>Run by {meta.org}</div>
         </div>
       </section>
 
@@ -37,31 +37,31 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
         <div className="grid">
           <div className="card pad grid" style={{ gap: 16 }}>
             <p style={{ margin: 0, fontSize: 16 }}>{meta.blurb}</p>
-            {c ? <EscrowStats c={c} /> : <div className="note">Yükleniyor…</div>}
+            {c ? <EscrowStats c={c} /> : <div className="note">Loading…</div>}
           </div>
 
           <div className="card pad grid" style={{ gap: 12 }}>
             <div className="row between wrap">
-              <h2 style={{ fontSize: 19 }}>Para nereye gidiyor? Aşama aşama</h2>
+              <h2 style={{ fontSize: 19 }}>Where the money goes, milestone by milestone</h2>
               <WalletLine />
             </div>
             <p className="note" style={{ margin: 0 }}>
-              Her aşama bir tedarikçi teslimatı. Kuruluş faturayı (PDF) ve teslim fotoğrafını yükler; dosyaların hash&apos;i Stellar&apos;a yazılır.
-              Yapay zekâ denetçisi faturayı kurallarla inceler ve gerekçeli işaretler koyar. Ödeme ancak bağımsız onaylayıcı onaylar ve ayrı bir ödeme imzacısı serbest bırakırsa çıkar (iki farklı kişi, kendi cüzdanlarıyla).
-              Sorun varsa itiraz açılır ve bağımsız hakem karar verir.
+              Each milestone is one supplier delivery. The charity uploads the invoice (PDF) and a delivery photo, and the files' hashes are written to Stellar.
+              The auditor checks the invoice with clear rules and flags problems with reasons. Money leaves only when the independent approver approves and a separate release signer releases it (two different people, each with their own wallet).
+              If something is wrong, a dispute is opened and an independent resolver decides.
             </p>
             {c && <Milestones c={c} />}
           </div>
 
           {s && (
             <div className="card pad grid" style={{ gap: 8 }}>
-              <h2 style={{ fontSize: 19 }}>Kim ne yapabilir?</h2>
-              <div className="row between"><span>Kuruluş (teslimatı ve kanıtı bildirir)</span><a className="x mono" href={expert("account", s.roles.serviceProvider)} target="_blank" rel="noreferrer">{short(s.roles.serviceProvider)}</a></div>
-              <div className="row between"><span>Bağımsız onaylayıcı (teslimatı onaylar ya da itiraz eder)</span><a className="x mono" href={expert("account", s.roles.approver)} target="_blank" rel="noreferrer">{short(s.roles.approver)}</a></div>
-              <div className="row between"><span>Ödeme imzacısı (onaydan sonra parayı serbest bırakır)</span><a className="x mono" href={expert("account", s.roles.releaseSigner)} target="_blank" rel="noreferrer">{short(s.roles.releaseSigner)}</a></div>
-              <div className="row between"><span>Bağımsız hakem (itirazı çözer, kapanışta iade eder)</span><a className="x mono" href={expert("account", s.roles.disputeResolver)} target="_blank" rel="noreferrer">{short(s.roles.disputeResolver)}</a></div>
-              <div className="row between"><span>Yapay zekâ denetçisi (yalnızca işaretler; para hareket ettiremez)</span><span className="note">rolü yok</span></div>
-              <div className="note">Her ödeme iki farklı kişinin imzasını ister: önce onaylayıcı, sonra ödeme imzacısı. Roller escrow kontratında yazılı; WhiteDon kimsenin yerine imza atmaz.</div>
+              <h2 style={{ fontSize: 19 }}>Who can do what</h2>
+              <div className="row between"><span>Charity (reports the delivery and evidence)</span><a className="x mono" href={expert("account", s.roles.serviceProvider)} target="_blank" rel="noreferrer">{short(s.roles.serviceProvider)}</a></div>
+              <div className="row between"><span>Independent approver (approves the delivery or disputes it)</span><a className="x mono" href={expert("account", s.roles.approver)} target="_blank" rel="noreferrer">{short(s.roles.approver)}</a></div>
+              <div className="row between"><span>Release signer (releases the money after approval)</span><a className="x mono" href={expert("account", s.roles.releaseSigner)} target="_blank" rel="noreferrer">{short(s.roles.releaseSigner)}</a></div>
+              <div className="row between"><span>Independent resolver (settles disputes, refunds on close)</span><a className="x mono" href={expert("account", s.roles.disputeResolver)} target="_blank" rel="noreferrer">{short(s.roles.disputeResolver)}</a></div>
+              <div className="row between"><span>Auditor (only flags; cannot move money)</span><span className="note">no role</span></div>
+              <div className="note">Every payment needs two different people to sign: first the approver, then the release signer. The roles are written into the escrow contract; WhiteDon never signs for anyone.</div>
             </div>
           )}
         </div>
@@ -70,14 +70,14 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
           {c && <DonateBox c={c} title={meta.title} />}
           {c && <CloseCampaign c={c} />}
           <div className="card pad">
-            <h3 style={{ fontSize: 16, marginBottom: 6 }}>Son bağışlar</h3>
+            <h3 style={{ fontSize: 16, marginBottom: 6 }}>Latest gifts</h3>
             {(c?.escrow?.deposits ?? []).slice(-6).reverse().map((d, i) => (
               <div className="li" key={i}>
-                <span>Bağışçı #{d.from.slice(1, 5)} {d.tx && <a className="x note" href={expert("tx", d.tx)} target="_blank" rel="noreferrer">✓</a>}</span>
+                <span>Donor #{d.from.slice(1, 5)} {d.tx && <a className="x note" href={expert("tx", d.tx)} target="_blank" rel="noreferrer">✓</a>}</span>
                 <b>{$(d.amount)}</b>
               </div>
             ))}
-            {!c?.escrow?.deposits.length && <div className="note">İlk bağışı sen yap.</div>}
+            {!c?.escrow?.deposits.length && <div className="note">Be the first to give.</div>}
           </div>
         </aside>
       </div>

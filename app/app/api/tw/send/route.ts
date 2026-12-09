@@ -9,7 +9,7 @@ type LogIn = { action?: string; contractId?: string; actor?: string; amount?: nu
 
 export async function POST(req: Request) {
   const { signedXdr, closeCampaign, log } = (await req.json().catch(() => ({}))) as { signedXdr?: string; closeCampaign?: number; log?: LogIn };
-  if (typeof signedXdr !== "string" || signedXdr.length < 50) return NextResponse.json({ error: "İmzalı işlem yok" }, { status: 400 });
+  if (typeof signedXdr !== "string" || signedXdr.length < 50) return NextResponse.json({ error: "No signed transaction" }, { status: 400 });
   let txHash = "";
   let source = "";
   try {
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     txHash = Buffer.from(tx.hash()).toString("hex");
     source = "source" in tx ? tx.source : "";
   } catch {
-    return NextResponse.json({ error: "İşlem okunamadı" }, { status: 400 });
+    return NextResponse.json({ error: "Could not read the transaction" }, { status: 400 });
   }
   try {
     const r = await send(signedXdr);

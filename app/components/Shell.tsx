@@ -10,13 +10,13 @@ import {
 
 // `tab` = short label for the mobile tab bar (5 slots).
 const NAV = [
-  { group: "Bağış", href: "/", label: "Ana sayfa", icon: IconHome, tab: "Ana sayfa" },
-  { group: "Bağış", href: "/#campaigns", label: "Kampanyalar", icon: IconHeart },
-  { group: "Bağış", href: "/zakat", label: "Zekât cüzdanı", icon: IconMoonStar, tab: "Zekât" },
-  { group: "Sen", href: "/impact", label: "Bağışlarım", icon: IconWallet, tab: "Bağışlarım" },
-  { group: "Güven", href: "/ledger", label: "Açık kayıt", icon: IconLedger, tab: "Kayıt" },
-  { group: "Güven", href: "/review", label: "Fatura denetimi", icon: IconShield },
-  { group: "Güven", href: "/signers", label: "Onay paneli", icon: IconPen, tab: "Onay" },
+  { group: "Give", href: "/", label: "Home", icon: IconHome, tab: "Home" },
+  { group: "Give", href: "/#campaigns", label: "Campaigns", icon: IconHeart },
+  { group: "Give", href: "/zakat", label: "Zakat wallet", icon: IconMoonStar, tab: "Zakat" },
+  { group: "You", href: "/impact", label: "My donations", icon: IconWallet, tab: "Mine" },
+  { group: "Trust", href: "/ledger", label: "Open ledger", icon: IconLedger, tab: "Ledger" },
+  { group: "Trust", href: "/review", label: "Invoice review", icon: IconShield },
+  { group: "Trust", href: "/signers", label: "Approvals", icon: IconPen, tab: "Approve" },
 ];
 
 export default function Shell({ children }: { children: ReactNode }) {
@@ -62,13 +62,13 @@ export default function Shell({ children }: { children: ReactNode }) {
           </Link>
           <label className="search">
             <IconSearch />
-            <input placeholder="Kampanya, makbuz veya fatura ara" onKeyDown={(e) => {
+            <input placeholder="Search campaigns, receipts or invoices" onKeyDown={(e) => {
               if (e.key === "Enter") location.href = "/ledger?q=" + encodeURIComponent((e.target as HTMLInputElement).value);
             }} />
           </label>
           <div className="top-actions">
-            <Link href="/impact" className="chip brand" title="Bağışların ve makbuzların">Bağışlarım</Link>
-            <button className="icon-btn" onClick={toggle} aria-label="Temayı değiştir">
+            <Link href="/impact" className="chip brand" title="Your gifts and receipts">My donations</Link>
+            <button className="icon-btn" onClick={toggle} aria-label="Toggle theme">
               {theme === "light" ? <IconMoon /> : <IconSun />}
             </button>
           </div>

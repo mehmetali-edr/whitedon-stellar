@@ -22,7 +22,7 @@ export function Manifesto() {
   return (
     <div className="manifesto">
       <p className="m-quote">
-        İyilik söze değil, <em>kanıta</em> dayanmalı.
+        Kindness deserves <em>proof</em>, not promises.
       </p>
       <svg className="m-heart" viewBox="0 0 220 120" aria-hidden>
         <defs>
@@ -74,8 +74,8 @@ export function ActivityFeed() {
   return (
     <aside className="card activity">
       <div className="row between" style={{ marginBottom: 6 }}>
-        <b>Canlı hareketler</b>
-        <span className="chip ok" translate="no"><span className="pulse" /> canlı</span>
+        <b>Live activity</b>
+        <span className="chip ok" translate="no"><span className="pulse" /> live</span>
       </div>
       {!state && [0, 1, 2, 3, 4].map((i) => <div key={i} className="act skeleton-line" />)}
       {state && (
@@ -93,14 +93,14 @@ export function ActivityFeed() {
 
 function ago(t: number, now: number) {
   const s = Math.max(1, Math.floor(now - t));
-  if (s < 60) return `${s} sn önce`;
-  if (s < 3600) return `${Math.floor(s / 60)} dk önce`;
-  if (s < 86400) return `${Math.floor(s / 3600)} sa önce`;
-  return `${Math.floor(s / 86400)} gün önce`;
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return `${Math.floor(s / 86400)}d ago`;
 }
 
 /** Animates from the previous value to `value` with an ease-out curve. */
-export function CountUp({ value, format = (n: number) => n.toLocaleString("tr-TR") }: { value: number; format?: (n: number) => string }) {
+export function CountUp({ value, format = (n: number) => n.toLocaleString("en-US") }: { value: number; format?: (n: number) => string }) {
   const [shown, setShown] = useState(0);
   const from = useRef(0);
   useEffect(() => {
@@ -138,8 +138,8 @@ export function LiveTicker() {
     </span>
   ));
   return (
-    <div className="ticker" aria-label="Son hareketler">
-      <span className="ticker-label"><span className="pulse" /> Canlı</span>
+    <div className="ticker" aria-label="Latest activity">
+      <span className="ticker-label"><span className="pulse" /> Live</span>
       <div className="ticker-track">
         <div className="ticker-run">{row}{row}</div>
       </div>

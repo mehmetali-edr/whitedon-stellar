@@ -102,11 +102,11 @@ export async function faucet(address: string) {
   }
   if (!exists) {
     const r = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`);
-    if (!r.ok) throw new Error("Friendbot test XLM veremedi, birazdan tekrar dene.");
+    if (!r.ok) throw new Error("Friendbot could not send test XLM; try again in a moment.");
   }
   const w = await walletView(address);
   if (w.txau === null || w.usdc === null) return { step: "trust" as const };
-  if (Date.now() - (given.get(address) ?? 0) < 10 * 60_000) return { step: "done" as const, note: "Bu cüzdana az önce yüklendi." };
+  if (Date.now() - (given.get(address) ?? 0) < 10 * 60_000) return { step: "done" as const, note: "This wallet was topped up a moment ago." };
   given.set(address, Date.now());
   // 100 g mock gold + 400 Circle testnet USDC (bought on the testnet DEX with the admin's friendbot XLM)
   const txs = [];

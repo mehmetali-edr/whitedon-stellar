@@ -46,7 +46,7 @@ export async function disconnectWallet() {
 
 /** Signs with the visitor's wallet and submits. */
 export async function signAndSend(unsignedXdr: string) {
-  if (!address) throw new Error("Önce cüzdanını bağla.");
+  if (!address) throw new Error("Connect your wallet first.");
   const k = await getKit();
   const { signedTxXdr } = await k.signTransaction(unsignedXdr, { networkPassphrase: PASSPHRASE, address });
   return submitSigned(signedTxXdr);
@@ -54,7 +54,7 @@ export async function signAndSend(unsignedXdr: string) {
 
 /** Signs only (the caller submits, e.g. through Trustless Work's send endpoint). */
 export async function signOnly(unsignedXdr: string) {
-  if (!address) throw new Error("Önce cüzdanını bağla.");
+  if (!address) throw new Error("Connect your wallet first.");
   const k = await getKit();
   const { signedTxXdr } = await k.signTransaction(unsignedXdr, { networkPassphrase: PASSPHRASE, address });
   return signedTxXdr;
@@ -62,14 +62,14 @@ export async function signOnly(unsignedXdr: string) {
 
 /** Calls a contract method as the connected wallet (one signature). */
 export async function invoke(contractId: string, method: string, args: xdrArgs) {
-  if (!address) throw new Error("Önce cüzdanını bağla.");
+  if (!address) throw new Error("Connect your wallet first.");
   const tx = await buildCall(address, contractId, method, args);
   return signAndSend(tx.toXDR());
 }
 
 /** One signature: trustlines for the demo assets (mock gold + test dollars). */
 export async function addDemoTrustlines() {
-  if (!address) throw new Error("Önce cüzdanını bağla.");
+  if (!address) throw new Error("Connect your wallet first.");
   const acct = await new Horizon.Server(HORIZON).loadAccount(address);
   const tx = new TransactionBuilder(acct, { fee: "10000", networkPassphrase: PASSPHRASE })
     .addOperation(Operation.changeTrust({ asset: new Asset("TXAU", TXAU.issuer) }))

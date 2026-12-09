@@ -33,33 +33,33 @@ export default function Home() {
             <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z" /><path d="m9 12 2 2 4-4" /></svg>
           </span>
           <span>
-            <b>Yapay zekâ denetçisi aktif <span className="pulse" /></b>
-            <span className="cine-sub">{lastAudit ? `Son kontrol: risk ${lastAudit.e.audit!.score}/100 · ${lastAudit.e.audit!.flags.some((f) => f.status === "warn" || f.status === "fail") ? "işaretlendi, onaylayıcılara gitti" : "sorun yok"}` : "Para çıkmadan önce her fatura kontrol edilir"}</span>
+            <b>Invoice auditor is on <span className="pulse" /></b>
+            <span className="cine-sub">{lastAudit ? `Last check: risk ${lastAudit.e.audit!.score}/100 · ${lastAudit.e.audit!.flags.some((f) => f.status === "warn" || f.status === "fail") ? "flagged for the approver" : "no issues"}` : "Every invoice is checked before money moves"}</span>
           </span>
           <svg className="cine-spark" viewBox="0 0 60 22" aria-hidden><polyline points="0,16 8,14 14,17 20,9 26,13 32,6 38,12 44,4 50,10 60,8" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
         </Link>
         <div className="cine-copy">
-          <span className="cine-eyebrow">Birlikte, şeffafça</span>
-          <h1>Bağışını yap. Yerine <em>ulaştığını gör.</em></h1>
+          <span className="cine-eyebrow">Together, in the open</span>
+          <h1>Give once. <em>See where it went.</em></h1>
           <p>
-            Bağışın Stellar üzerindeki bir Trustless Work escrow kontratında bekler; WhiteDon dahil kimse tek başına dokunamaz.
-            Tedarikçiye ödeme, fatura ve teslim fotoğrafı yüklenip bağımsız onaylayıcı onaylayıp ayrı bir ödeme imzacısı serbest bıraktıktan sonra yapılır.
+            Your gift waits in a Trustless Work escrow contract on Stellar; nobody, WhiteDon included, can touch it alone.
+            A supplier is paid only after the invoice and a delivery photo are uploaded, an independent approver approves, and a separate release signer releases the payment.
           </p>
           <div className="row wrap" style={{ gap: 14 }}>
-            <Link href={`/campaign/${urgent.slug}`} className="btn gold"><span aria-hidden>♥</span> Hemen bağış yap →</Link>
-            <a href="#trace" className="btn outline"><span aria-hidden>▶</span> Nasıl çalışır?</a>
+            <Link href={`/campaign/${urgent.slug}`} className="btn gold"><span aria-hidden>♥</span> Donate now →</Link>
+            <a href="#trace" className="btn outline"><span aria-hidden>▶</span> How it works</a>
           </div>
           <div className="cine-stats">
-            <span><b>{state ? <CountUp value={totals.raised} format={money} /> : "—"}</b> toplandı</span>
-            <span><b>{state ? <CountUp value={totals.spent} format={money} /> : "—"}</b> tedarikçilere ödendi</span>
-            <span><b>{state ? <CountUp value={totals.donors} format={(n) => String(Math.round(n))} /> : "—"}</b> bağışçı</span>
-            <span><b>{state ? <CountUp value={totals.flagged} format={(n) => String(Math.round(n))} /> : "—"}</b> fatura işaretlendi</span>
+            <span><b>{state ? <CountUp value={totals.raised} format={money} /> : "—"}</b> raised</span>
+            <span><b>{state ? <CountUp value={totals.spent} format={money} /> : "—"}</b> paid to suppliers</span>
+            <span><b>{state ? <CountUp value={totals.donors} format={(n) => String(Math.round(n))} /> : "—"}</b> donors</span>
+            <span><b>{state ? <CountUp value={totals.flagged} format={(n) => String(Math.round(n))} /> : "—"}</b> invoices flagged</span>
           </div>
         </div>
         <div className="cine-featured">
           <div className="row between wrap" style={{ marginBottom: 14 }}>
-            <h2 className="cine-h2">Öne çıkan <em>kampanyalar</em></h2>
-            <a href="#campaigns" className="btn outline sm">Tüm kampanyalar →</a>
+            <h2 className="cine-h2">Featured <em>campaigns</em></h2>
+            <a href="#campaigns" className="btn outline sm">All campaigns →</a>
           </div>
           <div className="cine-cards">
             {featured.map((m) => {
@@ -72,14 +72,14 @@ export default function Home() {
                 <Link key={m.id} href={`/campaign/${m.slug}`} className="cine-card">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={m.photo} alt="" />
-                  <span className={`cine-badge ${status}`}>{status === "urgent" ? "● Acil" : status === "funded" ? "Tamamlandı" : "● Devam ediyor"}</span>
+                  <span className={`cine-badge ${status}`}>{status === "urgent" ? "● Urgent" : status === "funded" ? "Funded" : "● Ongoing"}</span>
                   <div className="cine-card-body">
                     <b>📍 {m.title}</b>
                     <span className="cine-card-blurb">{m.blurb}</span>
                     <div className={`cine-bar ${status}`}><i style={{ width: Math.min(100, (raised / goal) * 100) + "%" }} /></div>
                     <div className="row between">
                       <span translate="no"><b>{usd(raised)}</b> / {usd(goal)}</span>
-                      <span className="cine-donors">👥 {donors} bağışçı</span>
+                      <span className="cine-donors">👥 {donors} donors</span>
                     </div>
                   </div>
                 </Link>
@@ -91,38 +91,38 @@ export default function Home() {
 
       <div className="home-pair">
         <Link href="/zakat" className="card pad grid agent-card" style={{ gap: 10 }}>
-          <b>🌙 Zekât cüzdanı</b>
-          <div style={{ fontSize: 14 }}>Altının nisaba ulaştı mı, havl doldu mu? Fiyat Reflector oracle&apos;ından canlı gelir; zekâtını niyetini onaylayarak tek imzayla kampanya escrow&apos;larına bölersin.</div>
-          <span className="chip" style={{ justifySelf: "start" }}>Soroban kontratı · test ağı</span>
+          <b>🌙 Zakat wallet</b>
+          <div style={{ fontSize: 14 }}>Has your gold reached nisab, is your hawl complete? The price comes live from the Reflector oracle, and you split your zakat into campaign escrows with one signature after confirming your niyyah.</div>
+          <span className="chip" style={{ justifySelf: "start" }}>Soroban contract · testnet</span>
         </Link>
         <Link href="/review" className="card pad grid agent-card" style={{ gap: 10 }}>
           <div className="row" style={{ gap: 10 }}>
             <span className="pulse" />
-            <b>Yapay zekâ denetçisi işaretler, insanlar karar verir</b>
+            <b>The auditor flags, people decide</b>
           </div>
           {lastAudit ? (
             <>
-              <div className="note">Son fatura · {campaignName(lastAudit.c.id)}</div>
+              <div className="note">Latest invoice · {campaignName(lastAudit.c.id)}</div>
               <div style={{ fontSize: 14 }}>{lastAudit.e.audit!.verdict}</div>
               <span className={`chip ${lastAudit.e.audit!.score >= 40 ? "bad" : "ok"}`} style={{ justifySelf: "start" }}>Risk {lastAudit.e.audit!.score}/100</span>
             </>
           ) : (
-            <div className="note">Her fatura piyasa fiyatı, tedarikçi kaydı, vergi numarası, fatura numarası tekrarı ve aşama tutarıyla karşılaştırılır. Denetçi parayı durduramaz; gerekçesini onaylayıcılara gösterir.</div>
+            <div className="note">Each invoice is checked against market prices, the supplier register, the tax number, reused invoice numbers and the milestone amount. The auditor cannot stop money; it shows its reasons to the approver.</div>
           )}
         </Link>
       </div>
 
       <LiveTicker />
 
-      {error && !state && <div className="card pad" style={{ marginTop: 20 }}>Kayıtlara şu an ulaşılamıyor. Birazdan tekrar dene.</div>}
+      {error && !state && <div className="card pad" style={{ marginTop: 20 }}>The records cannot be reached right now. Try again in a moment.</div>}
 
       <div className="section-title" id="campaigns">
         <div>
-          <span className="eyebrow">Tüm alanlar</span>
-          <h2>Tüm <em>kampanyalar</em></h2>
+          <span className="eyebrow">All causes</span>
+          <h2>All <em>campaigns</em></h2>
         </div>
         <div className="filter">
-          <button className={cat === null ? "on" : ""} onClick={() => setCat(null)}>Tümü</button>
+          <button className={cat === null ? "on" : ""} onClick={() => setCat(null)}>All</button>
           {CATEGORIES.map((c, i) => (
             <button key={c.key} className={cat === i ? "on" : ""} onClick={() => setCat(i)}>
               {c.icon} {c.label}
@@ -136,14 +136,14 @@ export default function Home() {
 
       <section className="trace" id="trace" style={{ marginTop: 40 }}>
         <div>
-          <span className="eyebrow" style={{ color: "#cdbdff" }}>Paranın izini sür</span>
-          <h2 style={{ fontSize: 28, marginTop: 8 }}>Bağışın nereye gidiyor?</h2>
-          <p>Her bağış zincirde bir işlemdir. Her ödeme bir teslimata, faturasına, teslim fotoğrafına ve onu onaylayan iki kişiye bağlıdır.</p>
+          <span className="eyebrow" style={{ color: "#cdbdff" }}>Follow the money</span>
+          <h2 style={{ fontSize: 28, marginTop: 8 }}>Where does your gift go?</h2>
+          <p>Every gift is a transaction on chain. Every payment is tied to a delivery, its invoice, its delivery photo and the two people who signed for it.</p>
           <div className="flow">
-            <div><i>1</i> Kendi cüzdanınla bağışlarsın; para doğrudan kampanyanın escrow kontratına gider.</div>
-            <div><i>2</i> Kuruluş teslimatı yapınca faturayı ve fotoğrafı yükler; dosyaların hash&apos;i Stellar&apos;a yazılır.</div>
-            <div><i>3</i> Yapay zekâ denetçisi faturayı kurallarla inceler ve şüpheli noktaları gerekçesiyle işaretler.</div>
-            <div><i>4</i> İki bağımsız onaylayıcı onaylarsa tedarikçiye ödenir; itiraz olursa bağımsız hakem karar verir.</div>
+            <div><i>1</i> You give from your own wallet; the money goes straight into the campaign's escrow contract.</div>
+            <div><i>2</i> After delivering, the charity uploads the invoice and a photo; the files' hashes are written to Stellar.</div>
+            <div><i>3</i> The auditor checks the invoice with clear rules and flags anything suspicious, with reasons.</div>
+            <div><i>4</i> The approver approves and a separate release signer pays the supplier; if there is a dispute, an independent resolver decides.</div>
           </div>
         </div>
         <TraceMap />
@@ -151,10 +151,10 @@ export default function Home() {
 
       <div className="section-title">
         <div>
-          <span className="eyebrow">Canlı</span>
-          <h2>Son <em>bağışlar</em></h2>
+          <span className="eyebrow">Live</span>
+          <h2>Latest <em>gifts</em></h2>
         </div>
-        <Link href="/ledger" className="btn ghost sm">Açık kayıt</Link>
+        <Link href="/ledger" className="btn ghost sm">Open ledger</Link>
       </div>
       <div className="card pad">
         {recent.map((d) => (
@@ -163,11 +163,11 @@ export default function Home() {
               <b>{d.title}</b> · {d.sub}
               <div className="note">{d.who} · {ago(d.t)}</div>
             </div>
-            {d.tx && <a className="x verify" href={expert("tx", d.tx)} target="_blank" rel="noreferrer">✓ Doğrula</a>}
+            {d.tx && <a className="x verify" href={expert("tx", d.tx)} target="_blank" rel="noreferrer">✓ Verify</a>}
           </div>
         ))}
-        {state && !recent.length && <div className="note">Henüz bağış yok. İlk bağışı sen yap.</div>}
-        {!state && <div className="note">Kayıtlar yükleniyor…</div>}
+        {state && !recent.length && <div className="note">No gifts yet. Be the first.</div>}
+        {!state && <div className="note">Loading records…</div>}
       </div>
       </div>
       <ActivityFeed />
@@ -185,7 +185,7 @@ function TraceMap() {
     }
   const vault = { x: 290, y: 130 };
   return (
-    <svg viewBox="0 0 580 270" role="img" aria-label="Kampanyalar ve escrow kontratlarından akan bağışlar">
+    <svg viewBox="0 0 580 270" role="img" aria-label="Gifts flowing between campaigns and escrow contracts">
       {dots}
       {CAMPAIGNS.map((m) => {
         const x = 20 + (m.pin.x / 100) * 540;

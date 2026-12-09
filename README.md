@@ -86,12 +86,12 @@ The server holds two testnet keys, and neither has an escrow role:
 | What | ID |
 | --- | --- |
 | Zakat contract | [`CDXSB3E5…SUQOA`](https://stellar.expert/explorer/testnet/contract/CDXSB3E5H6JOVN6DB74U23BFQAIL6G7CKIGNF7UQ6KUD3OB5GI6SUQOA) |
-| Escrow · earthquake relief | [`CC2EPKD5…C4ITY`](https://stellar.expert/explorer/testnet/contract/CC2EPKD5RRYYSAGRPH234QQW5F5KN45UIDVL76PFI37K7QWWMXUC4ITY) |
-| Escrow · village library | [`CA5CL34O…IMXXZ`](https://stellar.expert/explorer/testnet/contract/CA5CL34OLGQRTAQSPYND6JMXYGXYLCWCATDJPMWCX3X7U2RO3XRIMXXZ) |
-| Escrow · mosque roof | [`CCQNBQOR…CWYWW`](https://stellar.expert/explorer/testnet/contract/CCQNBQORXQLULGO4I47TADI4DPZXKPPV5X6ZJP5XK5WANP3AU4RCWYWW) |
-| Escrow · animal shelter | [`CCP3OUGY…7TM2I`](https://stellar.expert/explorer/testnet/contract/CCP3OUGYGBG7UFPDIMNHVGVH2GHUBM7WS75UFMSPUQDOAU5O46Q7TM2I) |
-| Escrow · wildfire saplings | [`CCFKLHTG…NK67V`](https://stellar.expert/explorer/testnet/contract/CCFKLHTGZD5LS4BQYC7O3QROY6TNWXPJLJGKUMWF6N6VYTWX6HANK67V) |
-| Escrow · engineering scholarships | [`CACHY7UG…RGTSG`](https://stellar.expert/explorer/testnet/contract/CACHY7UGS2DEQET7TF6VHFHFM4LXYKJPQIADLGQYQ76LX7FFJTPRGTSG) |
+| Escrow · earthquake relief | [`CB7VNON4…T552K`](https://stellar.expert/explorer/testnet/contract/CB7VNON4UBDVCEN5ODUF65PNOQR5K4DQQ6LI3423MWC7NGRJ2XZT552K) |
+| Escrow · village library | [`CAL4RQVM…RFK3C`](https://stellar.expert/explorer/testnet/contract/CAL4RQVMIVRIZGXTLEQSTNC2DFHPLWMNWKEQI6YZMT5PRVQXJNZRFK3C) |
+| Escrow · mosque roof | [`CDEDTJP2…64EQA`](https://stellar.expert/explorer/testnet/contract/CDEDTJP23OPQQP5L6U2X43YGAWH5UU4GMEXZSXP62JE7O6XG4H564EQA) |
+| Escrow · animal shelter | [`CALBXF24…V3I2I`](https://stellar.expert/explorer/testnet/contract/CALBXF24XBAAXIPKJA4AK4QEKZMD4X5HWRCJ24BBT5W2TGBEWKWV3I2I) |
+| Escrow · wildfire saplings | [`CCJTO7UJ…UPJS4`](https://stellar.expert/explorer/testnet/contract/CCJTO7UJE474AN4COOMKXULE5OI6EXV72RA75LMRV3QCZ2BV56UUPJS4) |
+| Escrow · engineering scholarships | [`CCF2RACS…CL6EY`](https://stellar.expert/explorer/testnet/contract/CCF2RACSS2MU46Z6HYZXGFUPV63OR3EFBR4LVIVVQMKI7QETECGCL6EY) |
 | TXAU (mock gold) SAC | `CD77XUVOVN4MODP6UWBQU2HLRVNZNLXPH26B3MYP5FLOSEV42R6UN3ZQ` |
 | Circle testnet USDC SAC | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
 | Reflector FX oracle (testnet) | `CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W` |

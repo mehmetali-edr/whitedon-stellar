@@ -12,7 +12,7 @@ import { addDemoTrustlines, invoke, useStellarWallet } from "@/lib/useStellarWal
 import type { GoldPrice, WalletView } from "@/lib/stellarServer";
 import { useCampaigns } from "@/lib/useCampaigns";
 
-const $ = (n: number, d = 2) => "$" + n.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const $ = (n: number, d = 2) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 
 export default function ZakatWallet() {
   const { address, connect, disconnect } = useStellarWallet();
@@ -105,18 +105,18 @@ export default function ZakatWallet() {
         if (r.error) throw new Error(r.error);
       }
       return r.txs?.[0] ? { hash: r.txs[0] } : undefined;
-    }, "Cüzdanına test XLM, 100 g sahte altın (TXAU) ve 400 test USDC yüklendi.");
+    }, "Your wallet received test XLM, 100 g of mock gold (TXAU) and 400 test USDC.");
 
   const startHawl = () =>
     run("start", () => invoke(ZAKAT_ID, "start_hawl", [a.addr(address!), a.u32(madhhab), a.i128(toUnits(net)), a.i128(toUnits(nisab))]),
-      "Havl zincirde başladı.");
+      "Your hawl started on chain.");
   const changeMadhhab = (m: Madhhab) => {
     setMadhhab(m);
-    if (w?.hawl) run("madhhab", () => invoke(ZAKAT_ID, "set_madhhab", [a.addr(address!), a.u32(m)]), "Mezhep tercihin kaydedildi.");
+    if (w?.hawl) run("madhhab", () => invoke(ZAKAT_ID, "set_madhhab", [a.addr(address!), a.u32(m)]), "Your madhhab choice was saved.");
   };
   const checkpoint = () =>
     run("check", () => invoke(ZAKAT_ID, "checkpoint", [a.addr(address!), a.i128(toUnits(net)), a.i128(toUnits(nisab))]),
-      net < nisab ? "Ara kontrol kaydedildi. Mezhebine göre havl durumu güncellendi." : "Ara kontrol: varlığın nisabın üzerinde, havl sürüyor.");
+      net < nisab ? "Checkpoint saved. The hawl was updated under your madhhab's rule." : "Checkpoint: your wealth is above nisab and the hawl continues.");
   const pay = () => {
     const splits: SplitIn[] = eligible.filter((m) => (plan[m.id] ?? 0) > 0).map((m) => ({ to: escrowFor(m.id), amount: plan[m.id], kind: 0 }));
     if (sadaqah.amount > 0) splits.push({ to: escrowFor(sadaqah.id), amount: sadaqah.amount, kind: 1 });
@@ -126,7 +126,7 @@ export default function ZakatWallet() {
       await fetch("/api/stellar/zakat-record", { method: "POST", body: JSON.stringify({ hash: r.hash }) }).catch(() => {});
       return r;
     },
-      `Zekâtın (${$(planZakat)}) tek imzayla ${splits.length} parçaya bölündü ve makbuzu zincire yazıldı.`);
+      `Your zakat (${$(planZakat)}) was split into ${splits.length} parts with one signature, and the receipt is on chain.`);
   };
 
   const ringPct = hawl ? Math.min(1, (total - (left ?? 0)) / total) : 0;
@@ -135,17 +135,17 @@ export default function ZakatWallet() {
   return (
     <>
       <div className="testnet-banner">
-        <b>Test ağı.</b> Gerçek para yok. WhiteDon zekât toplayan bir kurum değildir ve bu ekran fetva değildir; yalnızca bu cüzdan için bir tahmin aracıdır.
-        {fast && <> <b>Hızlı mod:</b> bir kameri yıl (havl) demoda {Math.round(total)} saniye sürer.</>}
+        <b>Testnet.</b> No real money. WhiteDon is not a zakat collector and this screen is not a fatwa; it is an estimate for this wallet only.
+        {fast && <> <b>Fast mode:</b> in this demo one lunar year (hawl) lasts {Math.round(total)} seconds.</>}
       </div>
 
       <div className="section-title page-hero">
         <div>
-          <span className="eyebrow">Zekât cüzdanı · Stellar</span>
-          <h1 style={{ fontSize: 30 }}>Altının nisaba ulaştı mı, havl doldu mu, ne kadar düşüyor?</h1>
+          <span className="eyebrow">Zakat wallet · Stellar</span>
+          <h1 style={{ fontSize: 30 }}>Has your gold reached nisab, is the hawl complete, and how much is due?</h1>
           <p className="muted" style={{ margin: "8px 0 0", maxWidth: 700 }}>
-            Altın fiyatı Reflector oracle&apos;ından canlı gelir, havl ve makbuz Soroban kontratında tutulur.
-            Ödemeyi kendi cüzdanınla, niyetini onaylayarak tek imzayla yaparsın; para doğrudan kampanyaların emanet hesabına (escrow) gider.
+            The gold price comes live from the Reflector oracle; the hawl and your receipts are kept in a Soroban contract.
+            You pay from your own wallet with one signature after confirming your niyyah; the money goes straight into the campaigns' escrows.
           </p>
         </div>
       </div>
@@ -153,46 +153,46 @@ export default function ZakatWallet() {
       <div className="c-grid" style={{ marginTop: 0 }}>
         <div className="grid" style={{ gap: 16 }}>
           <section className="card pad grid" style={{ gap: 12 }}>
-            <h2 style={{ fontSize: 19 }}>1. Cüzdanın</h2>
+            <h2 style={{ fontSize: 19 }}>1. Your wallet</h2>
             {!address ? (
               <div className="row wrap">
-                <button className="btn" onClick={() => connect().catch((e) => setMsg({ ok: false, text: e.message }))}>Cüzdan bağla (Freighter, xBull, Albedo…)</button>
-                <span className="note">Anahtarın hep sende kalır, WhiteDon hiçbir imzayı senin yerine atmaz.</span>
+                <button className="btn" onClick={() => connect().catch((e) => setMsg({ ok: false, text: e.message }))}>Connect wallet (Freighter, xBull, Albedo…)</button>
+                <span className="note">Your keys stay with you. WhiteDon never signs on your behalf.</span>
               </div>
             ) : (
               <>
                 <div className="row between wrap">
                   <a className="x mono" href={expert("account", address)} target="_blank" rel="noreferrer">{address.slice(0, 6)}…{address.slice(-6)}</a>
-                  <button className="chip" onClick={disconnect}>Bağlantıyı kes</button>
+                  <button className="chip" onClick={disconnect}>Disconnect</button>
                 </div>
                 <div className="cards" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
-                  <div className="card pad stat" style={{ boxShadow: "none" }}><b>{goldG.toLocaleString("tr-TR")} g</b><span>sahte altın (TXAU) · {$(goldG * gram)}</span></div>
+                  <div className="card pad stat" style={{ boxShadow: "none" }}><b>{goldG.toLocaleString("en-US")} g</b><span>mock gold (TXAU) · {$(goldG * gram)}</span></div>
                   <div className="card pad stat" style={{ boxShadow: "none" }}><b>{$(cash)}</b><span>test USDC (Circle testnet)</span></div>
-                  <div className="card pad stat" style={{ boxShadow: "none" }}><b>{(w?.xlm ?? 0).toFixed(0)}</b><span>test XLM (işlem ücreti)</span></div>
+                  <div className="card pad stat" style={{ boxShadow: "none" }}><b>{(w?.xlm ?? 0).toFixed(0)}</b><span>test XLM (network fees)</span></div>
                 </div>
                 {(!w?.exists || w.txau === null || goldG === 0) && (
-                  <button className="btn ghost" disabled={!!busy} onClick={fund}>{busy === "fund" ? "Yükleniyor…" : "Demo bakiyesi yükle (test XLM + 100 g sahte altın + 400 test USDC)"}</button>
+                  <button className="btn ghost" disabled={!!busy} onClick={fund}>{busy === "fund" ? "Loading…" : "Load demo balance (test XLM + 100 g mock gold + 400 test USDC)"}</button>
                 )}
-                <div className="note">TXAU bir test varlığıdır: 1 TXAU = 1 gram sayılır, gerçek altınla değiştirilemez.</div>
+                <div className="note">TXAU is a test asset: 1 TXAU counts as 1 gram and cannot be redeemed for real gold.</div>
               </>
             )}
           </section>
 
           <section className="card pad grid" style={{ gap: 12 }}>
-            <h2 style={{ fontSize: 19 }}>2. Nisap hesabı (yalnızca bu cüzdan için tahmin)</h2>
+            <h2 style={{ fontSize: 19 }}>2. Nisab check (an estimate for this wallet only)</h2>
             <div className="note">
-              Altın: {price ? <>gram {$(gram)} (ons {$(price.usdPerOz)}) · {price.source === "reflector" ? <>Reflector oracle, <a className="x" href={expert("contract", SCFG.reflector.fxOracle)} target="_blank" rel="noreferrer">kaynağı gör</a></> : "sabit demo fiyatı (oracle okunamadı)"}</> : "yükleniyor…"}
+              Gold: {price ? <>{$(gram)} per gram ({$(price.usdPerOz)} per ounce) · {price.source === "reflector" ? <>Reflector oracle, <a className="x" href={expert("contract", SCFG.reflector.fxOracle)} target="_blank" rel="noreferrer">see the source</a></> : "fixed demo price (oracle unavailable)"}</> : "loading…"}
             </div>
             <label className="row between" style={{ gap: 16 }}>
-              <span>Bu cüzdan dışındaki zekâta tabi varlıkların ($)</span>
+              <span>Zakatable assets outside this wallet ($)</span>
               <input className="input" style={{ maxWidth: 160 }} type="number" min={0} step={100} value={outside} onChange={(e) => setOutside(Math.max(0, Number(e.target.value)))} />
             </label>
             <label className="row between" style={{ gap: 16 }}>
-              <span>Vadesi gelmiş borçların ($)</span>
+              <span>Debts that are due ($)</span>
               <input className="input" style={{ maxWidth: 160 }} type="number" min={0} step={100} value={debts} onChange={(e) => setDebts(Math.max(0, Number(e.target.value)))} />
             </label>
             <div className="row wrap" style={{ gap: 8 }}>
-              <span className="note">Mezhep:</span>
+              <span className="note">Madhhab:</span>
               <div className="filter">
                 {MADHHABS.map((m) => (
                   <button key={m.id} className={madhhab === m.id ? "on" : ""} disabled={!!busy} onClick={() => changeMadhhab(m.id)}>{m.label}</button>
@@ -201,51 +201,51 @@ export default function ZakatWallet() {
             </div>
             <div className="note">{MADHHABS[madhhab].rule}</div>
             <div className="cards" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
-              <div className="card pad stat" style={{ boxShadow: "none" }}><b>{$(net)}</b><span>net varlık</span></div>
-              <div className="card pad stat" style={{ boxShadow: "none" }}><b>{$(nisab)}</b><span>nisap ({NISAB_GOLD_G} g altın)</span></div>
-              <div className="card pad stat" style={{ boxShadow: "none" }}><b style={{ color: above ? "var(--brand)" : "var(--muted)" }}>{above ? "Üzerinde" : "Altında"}</b><span>nisaba göre</span></div>
+              <div className="card pad stat" style={{ boxShadow: "none" }}><b>{$(net)}</b><span>net wealth</span></div>
+              <div className="card pad stat" style={{ boxShadow: "none" }}><b>{$(nisab)}</b><span>nisab ({NISAB_GOLD_G} g of gold)</span></div>
+              <div className="card pad stat" style={{ boxShadow: "none" }}><b style={{ color: above ? "var(--brand)" : "var(--muted)" }}>{above ? "Above" : "Below"}</b><span>nisab</span></div>
             </div>
           </section>
 
           <section className="card pad grid" style={{ gap: 12 }}>
-            <h2 style={{ fontSize: 19 }}>3. Havl (bir kameri yıl)</h2>
+            <h2 style={{ fontSize: 19 }}>3. Hawl (one lunar year)</h2>
             <div className="row wrap" style={{ gap: 20, alignItems: "center" }}>
-              <svg width="120" height="120" viewBox="0 0 120 120" aria-label="Havl ilerlemesi">
+              <svg width="120" height="120" viewBox="0 0 120 120" aria-label="Hawl progress">
                 <circle cx="60" cy="60" r="50" fill="none" stroke="var(--line, #ddd)" strokeWidth="10" />
                 <circle cx="60" cy="60" r="50" fill="none" stroke="var(--brand)" strokeWidth="10" strokeLinecap="round"
                   strokeDasharray={`${ringPct * 314.16} 314.16`} transform="rotate(-90 60 60)" style={{ transition: "stroke-dasharray .8s" }} />
-                <text x="60" y="58" textAnchor="middle" fontSize="18" fontWeight="700" fill="currentColor">{hawl ? (complete ? "Doldu" : `${Math.ceil(left!)} sn`) : "—"}</text>
-                <text x="60" y="78" textAnchor="middle" fontSize="11" fill="currentColor" opacity=".6">{hawl ? `${(w?.hawl?.year ?? 0) + 1}. yıl` : "başlamadı"}</text>
+                <text x="60" y="58" textAnchor="middle" fontSize="18" fontWeight="700" fill="currentColor">{hawl ? (complete ? "Done" : `${Math.ceil(left!)} s`) : "—"}</text>
+                <text x="60" y="78" textAnchor="middle" fontSize="11" fill="currentColor" opacity=".6">{hawl ? `year ${(w?.hawl?.year ?? 0) + 1}` : "not started"}</text>
               </svg>
               <div className="grid" style={{ gap: 8, flex: 1, minWidth: 220 }}>
-                {!hawl && <button className="btn" disabled={!address || !above || !!busy} onClick={startHawl}>{busy === "start" ? "İmza bekleniyor…" : "Havli başlat (imza)"}</button>}
-                {!hawl && address && !above && <span className="note">Havl, varlığın nisaba ulaştığı gün başlar.</span>}
-                {hawl && !complete && <button className="btn ghost" disabled={!!busy} onClick={checkpoint}>{busy === "check" ? "İmza bekleniyor…" : "Yıl içi ara kontrol kaydet"}</button>}
-                {hawl && <span className="note">Başlangıç: {new Date(hawl.start * 1000).toLocaleString("tr-TR")} · kontrat zamanı esas alır.</span>}
+                {!hawl && <button className="btn" disabled={!address || !above || !!busy} onClick={startHawl}>{busy === "start" ? "Waiting for signature…" : "Start hawl (sign)"}</button>}
+                {!hawl && address && !above && <span className="note">The hawl starts on the day your wealth reaches nisab.</span>}
+                {hawl && !complete && <button className="btn ghost" disabled={!!busy} onClick={checkpoint}>{busy === "check" ? "Waiting for signature…" : "Save a mid-year checkpoint"}</button>}
+                {hawl && <span className="note">Started: {new Date(hawl.start * 1000).toLocaleString("en-US")} · the contract's clock is what counts.</span>}
               </div>
             </div>
           </section>
         </div>
 
         <aside className="card pad grid" style={{ gap: 14, position: "sticky", top: 90, alignSelf: "start" }}>
-          <h3 style={{ fontSize: 18 }}>4. Ödenecek zekât</h3>
+          <h3 style={{ fontSize: 18 }}>4. Zakat due</h3>
           <div className="card pad stat" style={{ boxShadow: "none", background: "color-mix(in srgb, var(--brand) 10%, var(--surface))" }}>
-            <b style={{ color: "var(--brand)" }}>{$(due)}</b><span>net varlığın %2,5&apos;i{complete ? "" : " · havl dolunca"}</span>
+            <b style={{ color: "var(--brand)" }}>{$(due)}</b><span>2.5% of net wealth{complete ? "" : " · once the hawl is complete"}</span>
           </div>
 
-          <h3 style={{ fontSize: 18 }}>5. Dağıtım önerisi</h3>
-          <div className="note">Öneri basit bir kuraldır, yapay zekâ kararı değildir: zekâta uygun kampanyalar arasında acil olanlara 3, diğerlerine 2 pay. İstediğin gibi değiştirebilirsin.</div>
+          <h3 style={{ fontSize: 18 }}>5. Suggested split</h3>
+          <div className="note">The suggestion is a simple rule, not an AI decision: among zakat-eligible campaigns, urgent ones get 3 shares and others 2. Change it as you like.</div>
           {eligible.map((m) => (
             <div key={m.id} className="row between" style={{ gap: 8 }}>
-              <Link href={`/campaign/${m.slug}`} className="x" style={{ flex: 1 }}>{CATEGORIES[m.category].icon} {m.title}{m.urgent ? " · acil" : ""}</Link>
+              <Link href={`/campaign/${m.slug}`} className="x" style={{ flex: 1 }}>{CATEGORIES[m.category].icon} {m.title}{m.urgent ? " · urgent" : ""}</Link>
               <label className="amt" style={{ width: 120 }}>$
                 <input type="number" min={0} step={1} value={plan[m.id] ?? 0} onChange={(e) => setCustom({ ...plan, [m.id]: Math.max(0, Number(e.target.value)) })} />
               </label>
             </div>
           ))}
-          {Math.abs(short) >= 0.01 && due > 0 && <div className="note">Dağıtılan {$(planZakat)}, hesaplanan zekât {$(due)}. {short > 0 ? `${$(short)} eksik.` : "Fazlası da zekât olarak kaydedilir."}</div>}
+          {Math.abs(short) >= 0.01 && due > 0 && <div className="note">Split {$(planZakat)}, zakat due {$(due)}. {short > 0 ? `${$(short)} short.` : "The extra is also recorded as zakat."}</div>}
           <div className="grid" style={{ gap: 6 }}>
-            <span className="note">İstersen ayrıca sadaka (zekât sayılmaz, cami/kütüphane gibi yapım işleri buraya girer):</span>
+            <span className="note">Optional sadaqah (not counted as zakat; building projects such as a mosque or library go here):</span>
             <div className="row" style={{ gap: 8 }}>
               <select className="input" value={sadaqah.id} onChange={(e) => setSadaqah({ ...sadaqah, id: Number(e.target.value) })}>
                 {CAMPAIGNS.filter((m) => !zakatEligible(m)).map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
@@ -258,28 +258,28 @@ export default function ZakatWallet() {
 
           <label className="row" style={{ alignItems: "flex-start", gap: 8 }}>
             <input type="checkbox" checked={niyyah} onChange={(e) => setNiyyah(e.target.checked)} style={{ marginTop: 4 }} />
-            <span>Bu ödemeyi zekât niyetiyle yapıyorum. Parayı kampanyaların emanet hesabına ulaştırması için WhiteDon&apos;u vekil kılıyorum (vekâlet).</span>
+            <span>I make this payment with the intention (niyyah) of zakat. I appoint WhiteDon as my agent (wakalah) to deliver it to the campaigns' escrows.</span>
           </label>
           <button className="btn" disabled={!address || !complete || planZakat <= 0 || !niyyah || !!busy || cash < payTotal} onClick={pay}>
-            {busy === "pay" ? "İmza bekleniyor…" : `Tek imzayla öde · ${$(payTotal)}`}
+            {busy === "pay" ? "Waiting for signature…" : `Pay with one signature · ${$(payTotal)}`}
           </button>
-          {address && cash < payTotal && planZakat > 0 && <div className="note">Test doları bakiyen bu ödeme için yetmiyor.</div>}
+          {address && cash < payTotal && planZakat > 0 && <div className="note">Your test USDC balance is not enough for this payment.</div>}
           {msg && (
             <div className={`verdict ${msg.ok ? "fair" : "hold"}`}>
-              {msg.text} {msg.tx && <a className="x verify" href={expert("tx", msg.tx)} target="_blank" rel="noreferrer">✓ Zincirde doğrula</a>}
+              {msg.text} {msg.tx && <a className="x verify" href={expert("tx", msg.tx)} target="_blank" rel="noreferrer">✓ Verify on chain</a>}
             </div>
           )}
 
           {!!w?.receipts.length && (
             <>
-              <h3 style={{ fontSize: 18 }}>Zekât makbuzların</h3>
+              <h3 style={{ fontSize: 18 }}>Your zakat receipts</h3>
               {w.receipts.map((r) => (
                 <div key={r.year} className="row between note">
-                  <span><b style={{ color: "var(--text)" }}>{r.year}. yıl</b> · {$(r.zakat)} zekât{r.sadaqah ? ` + ${$(r.sadaqah)} sadaka` : ""} · {r.splits} parça</span>
-                  <span>{new Date(r.paid_at * 1000).toLocaleDateString("tr-TR")}</span>
+                  <span><b style={{ color: "var(--text)" }}>Year {r.year}</b> · {$(r.zakat)} zakat{r.sadaqah ? ` + ${$(r.sadaqah)} sadaqah` : ""} · {r.splits} parts</span>
+                  <span>{new Date(r.paid_at * 1000).toLocaleDateString("en-US")}</span>
                 </div>
               ))}
-              <a className="x note" href={expert("contract", ZAKAT_ID)} target="_blank" rel="noreferrer">Kontratı ve tüm makbuz olaylarını gör ✓</a>
+              <a className="x note" href={expert("contract", ZAKAT_ID)} target="_blank" rel="noreferrer">See the contract and all receipt events ✓</a>
             </>
           )}
         </aside>
