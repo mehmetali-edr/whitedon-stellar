@@ -2,7 +2,7 @@
 // Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { auditLine } from "../lib/audit";
+import { auditLine, REVIEW_LIMIT } from "../lib/audit";
 import { SUPPLIERS, validVkn } from "../lib/suppliers";
 import { PLANS } from "../lib/milestones";
 import { receiptRecord, remaining } from "../lib/inkindTypes";
@@ -56,4 +56,15 @@ test("in-kind: what is on the way counts against the need", () => {
 
 test("the signed receipt record is stable", () => {
   assert.equal(receiptRecord({ code: "WD-AAAAA", campaign: 1, item: "Hygiene kit", qty: 5, condition: "ok" }), "whitedon-inkind-receipt|WD-AAAAA|campaign:1|5 x Hygiene kit|ok");
+});
+
+test("invoices split under the review limit are flagged; a duplicate under a new number fails", () => {
+  const part = { ...clean, item: "children's book", qty: 400, unit: (REVIEW_LIMIT * 0.9) / 400, invoiceNo: "S-2" };
+  const a = auditLine(2, 0, part, [{ campaign: 2, line: { ...part, invoiceNo: "S-1", qty: 380 } }]);
+  assert.equal(a.flags.find((f) => f.id === "split")?.status, "warn");
+  const other = auditLine(2, 0, part, [{ campaign: 3, line: { ...part, invoiceNo: "S-1", qty: 380 } }]);
+  assert.equal(other.flags.find((f) => f.id === "split")?.status, "ok");
+  const dup = auditLine(2, 0, { ...clean, invoiceNo: "A-2" }, [{ campaign: 2, line: clean }]);
+  assert.equal(dup.flags.find((f) => f.id === "duplicate")?.status, "fail");
+  assert.equal(auditLine(2, 0, clean, []).flags.find((f) => f.id === "duplicate")?.status, "ok");
 });

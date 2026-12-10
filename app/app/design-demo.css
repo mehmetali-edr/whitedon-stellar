@@ -182,3 +182,6 @@ details.audit-more[open] summary { margin-bottom: 8px; }
 .track li.ok .track-dot { box-shadow: 0 0 0 2px color-mix(in srgb, #1f8a5b 45%, transparent); }
 .track li.warn .track-dot { box-shadow: 0 0 0 2px color-mix(in srgb, #b7791f 55%, transparent); }
 .track li.bad .track-dot { box-shadow: 0 0 0 2px color-mix(in srgb, #c0392b 55%, transparent); }
+
+/* a button that looks like a link (receipt downloads) */
+.linkish { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }

@@ -14,7 +14,7 @@ const NAV = [
   { group: "Give", href: "/#campaigns", label: "Campaigns", icon: IconHeart },
   { group: "Give", href: "/zakat", label: "Zakat wallet", icon: IconMoonStar, tab: "Zakat" },
   { group: "Give", href: "/goods", label: "Give goods", icon: IconHeart },
-  { group: "You", href: "/impact", label: "My donations", icon: IconWallet, tab: "Mine" },
+  { group: "You", href: "/impact", label: "Impact & my gifts", icon: IconWallet, tab: "Impact" },
   { group: "Trust", href: "/ledger", label: "Open ledger", icon: IconLedger, tab: "Ledger" },
   { group: "Trust", href: "/review", label: "Invoice review", icon: IconShield },
   { group: "Trust", href: "/signers", label: "Approvals", icon: IconPen, tab: "Approve" },

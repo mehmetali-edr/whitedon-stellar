@@ -5,6 +5,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { auditLine, type Flag, type InvoiceLine } from "./audit";
+import { aiFlags, aiReview, type AiReview, type AiStatus } from "./aiAudit";
 import { assertCharity, proofXdr, submitProof } from "./proof";
 import { store, update } from "./store";
 
@@ -23,7 +24,8 @@ export type Evidence = {
   anchorTx: string | null;
   at: number;
   line?: InvoiceLine;
-  audit?: { score: number; flags: Flag[]; verdict: string; mode: "rules" };
+  /** mode says honestly which auditor ran: "ai" = the AI read the PDF on top of the rules. */
+  audit?: { score: number; flags: Flag[]; verdict: string; mode: "rules" | "ai"; aiStatus?: AiStatus; ai?: AiReview };
 };
 
 const KEY = "evidence";
@@ -44,6 +46,19 @@ async function pin(bytes: Buffer, name: string, mime: string): Promise<string | 
   return j?.data?.cid ?? null;
 }
 export const ipfsUrl = (cid: string) => `https://ipfs.io/ipfs/${cid}`;
+
+// ---------------------------------------------------------------- auditor (rules, then AI if available)
+async function audit(input: { campaign: number; milestone: number; mime: string; bytes: Buffer }, line: InvoiceLine, all: Evidence[]): Promise<NonNullable<Evidence["audit"]>> {
+  const rules = auditLine(input.campaign, input.milestone, line, all);
+  const recent = all.filter((e) => e.campaign === input.campaign && e.line).map((e) => e.line!);
+  const ai = await aiReview({ ...input, line, ruleFlags: rules.flags, recent });
+  if (ai.status !== "ran" || !ai.review) return { ...rules, mode: "rules", aiStatus: ai.status };
+  const flags = [...rules.flags, ...aiFlags(ai.review)];
+  const score = Math.min(100, flags.reduce((s, f) => s + f.points, 0));
+  const bad = flags.filter((f) => f.status === "fail" || f.status === "warn");
+  const verdict = (bad.length ? `The auditor flagged ${bad.length} issue${bad.length > 1 ? "s" : ""}. ` : "The auditor found no issue. ") + "AI reading: " + ai.review.summary + " The approver and the release signer decide.";
+  return { score, flags, verdict, mode: "ai", aiStatus: "ran", ai: ai.review };
+}
 
 // ---------------------------------------------------------------- add (two steps)
 const PENDING = "evidence-pending";
@@ -70,7 +85,7 @@ export async function addEvidence(input: { signer: string; campaign: number; mil
     anchorTx: null,
     at: Math.floor(Date.now() / 1000),
     line: input.line,
-    audit: input.kind === "invoice" && input.line ? auditLine(input.campaign, input.milestone, input.line, all) : undefined,
+    audit: input.kind === "invoice" && input.line ? await audit(input, input.line, all) : undefined,
   };
   await update<Evidence[]>(PENDING, [], (l) => {
     const i = l.findIndex((x) => x.id === ev.id);

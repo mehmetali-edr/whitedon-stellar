@@ -6,6 +6,7 @@ import { expert } from "@/lib/stellar";
 import { useCampaigns } from "@/lib/useCampaigns";
 import { usdFmt } from "@/lib/activity";
 import { ago } from "@/components/Bits";
+import { AuditBody, AuditMode } from "@/components/AuditView";
 
 export default function Review() {
   const s = useCampaigns();
@@ -17,9 +18,10 @@ export default function Review() {
           <span className="eyebrow">Invoice review</span>
           <h1 style={{ fontSize: 30 }}>The auditor flags, people decide</h1>
           <p className="muted" style={{ margin: "8px 0 0", maxWidth: 720 }}>
-            The auditor is rule-based. It checks the market price, the supplier register, the tax number check digit, sector fit, the milestone amount and receiver,
-            reused invoice numbers and the date, and writes down the reason for every result. It cannot stop or approve money;
-            the independent approver and the release signer decide, and an independent resolver settles disputes.
+            Fixed rules check the market price, the supplier register, the tax number check digit, sector fit, the milestone amount and receiver,
+            reused invoice numbers, invoice splitting, duplicate billing and the date. When the AI reader is on, it also reads the PDF itself,
+            compares it with what the charity typed and explains anything odd. Each invoice says which auditor ran. The auditor cannot stop
+            or approve money: the independent approver and the release signer decide, and an independent resolver settles disputes.
           </p>
         </div>
       </div>
@@ -34,15 +36,9 @@ export default function Review() {
                   <b>{c.plan[e.milestone]?.description}</b>
                   <div className="note"><Link className="x" href={`/campaign/${c.slug}`}>{metaById(c.id)?.title}</Link> · milestone {e.milestone + 1} · {e.line ? `${e.line.qty} × ${e.line.item} @ ${usdFmt(e.line.unit, 2)}` : ""} · {ago(e.at)}</div>
                 </div>
-                <span className={`chip ${bad.length ? "bad" : "ok"}`}>Risk {e.audit?.score ?? 0}/100 · {bad.length ? `${bad.length} flags` : "no issues"}</span>
+                <span className="row" style={{ gap: 6 }}>{e.audit && <AuditMode a={e.audit} />}<span className={`chip ${bad.length ? "bad" : "ok"}`}>Risk {e.audit?.score ?? 0}/100 · {bad.length ? `${bad.length} flags` : "no issues"}</span></span>
               </div>
-              {e.audit && <div className="note">{e.audit.verdict}</div>}
-              {e.audit?.flags.map((f) => (
-                <div key={f.id} className="row note" style={{ gap: 8, alignItems: "start" }}>
-                  <span>{f.status === "ok" ? "✅" : f.status === "warn" ? "⚠️" : f.status === "fail" ? "⛔" : "•"}</span>
-                  <span><b style={{ color: "var(--text)" }}>{f.label}:</b> {f.detail}</span>
-                </div>
-              ))}
+              {e.audit && <AuditBody a={e.audit} />}
               <div className="row wrap note" style={{ gap: 12 }}>
                 <span className="mono" style={{ fontSize: 11 }}>sha256 {e.sha256.slice(0, 24)}…</span>
                 {e.cid && <a className="x" href={`https://ipfs.io/ipfs/${e.cid}`} target="_blank" rel="noreferrer">PDF (IPFS)</a>}

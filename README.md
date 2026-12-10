@@ -29,6 +29,28 @@ Freighter setup: [docs/DEMO.md](docs/DEMO.md).
 | ![Approvals](docs/screenshots/signers.png) | ![Ledger](docs/screenshots/ledger.png) | ![Goods](docs/screenshots/goods.png) |
 | **Track a donation** | **Charity panel** | **Unverified charity: donations closed** |
 | ![Track](docs/screenshots/track.png) | ![Charity panel](docs/screenshots/org.png) | ![Unverified](docs/screenshots/unverified.png) |
+| **Impact, every number with its proof** | **Give from a phone (SEP-7)** | **PDF receipt** |
+| ![Impact](docs/screenshots/impact.png) | ![Give from a phone](docs/screenshots/give.png) | [sample-receipt.pdf](docs/sample-receipt.pdf) |
+
+## How the money moves
+
+```mermaid
+flowchart LR
+  D[Donor wallet] -->|fund, one signature| E
+  Z[Zakat wallet] -->|pay_zakat: hawl, nisab, niyyah| C[Zakat contract]
+  C -->|splits in one tx| E[Trustless Work escrow<br/>one per campaign]
+  O[Verified charity] -->|invoice PDF + photo,<br/>hash signed on Stellar| A{{Auditor<br/>rules + optional AI}}
+  A -->|flags with reasons only| P
+  E --> P[Approver<br/>1st signature]
+  P -->|approve| R[Release signer<br/>2nd signature]
+  R -->|release| S[Supplier]
+  P -->|dispute| X[Independent resolver]
+  X -->|ruling: pay supplier| S
+  X -->|ruling: refund| D
+```
+
+Every arrow that moves money is a Stellar transaction signed in that person's own wallet. The
+auditor holds no escrow role: it can flag, never move or stop money.
 
 ## Golden path (what the demo shows)
 
@@ -52,8 +74,14 @@ Freighter setup: [docs/DEMO.md](docs/DEMO.md).
 8. **The auditor flags an invoice.** The organisation uploads the invoice PDF and a delivery
    photo. Then it signs, in its own wallet, a Stellar transaction whose memo is the file's
    SHA-256. Until that signature exists, the upload stays hidden.
-   - A rule-based auditor checks the price, supplier, tax number, milestone amount, receiver,
-     reused invoice numbers and dates.
+   - Fixed rules check the price, supplier, tax number, milestone amount, receiver, reused
+     invoice numbers, **invoice splitting** (several invoices from one supplier within 14 days,
+     each under the $5,000 review limit but together above it), **duplicate billing** (same
+     supplier, items and total under a new number) and dates.
+   - When `GEMINI_API_KEY` is set, an **AI reader** (Gemini) also reads the PDF itself, compares
+     it with the typed fields and explains odd items in plain English. Each invoice says which
+     auditor ran: "AI + rules" or "Rules". If the free tier is busy, the rules' result stands and
+     the label says so. The result is stored with the invoice record.
    - It **only flags, with reasons**. It holds no escrow role and cannot move or stop money.
 9. **Dispute resolved on chain.** The approver disputes the flagged milestone. The independent
    resolver then decides on chain: pay the supplier, or refund the donors pro rata. When a
@@ -90,6 +118,16 @@ Freighter setup: [docs/DEMO.md](docs/DEMO.md).
 
   A SEP-7 `pay` request can't be used here, because the escrow is a contract (C…) address.
   The full transaction doesn't fit in a QR code (about 6 KB), so the QR carries the short link.
+
+- **Public impact (`/impact`).** For everyone, no wallet needed: given (zakat / sadaqah /
+  direct), held in escrow now, paid to suppliers, settled after disputes, and goods received.
+  Each number has its proof next to it: the escrow contract, the gift, payment and ruling
+  transactions, and the charity-signed goods receipts. Balances and paid milestones are read
+  live from the escrows.
+- **PDF receipts.** From `/impact`, a donor downloads a receipt for any gift or zakat year:
+  amount, campaign, zakat or sadaqah, madhhab, donor wallet, the Stellar transaction, and a QR
+  code to its tracking page. It is made in the browser and says plainly that it is not a tax
+  receipt and is on testnet ([sample](docs/sample-receipt.pdf)).
 
 ## In-kind giving (goods instead of money)
 
@@ -226,8 +264,11 @@ npm run dev                    # http://localhost:3500
   numbers are made up. A real desk would check the licence with the issuing registry.
 - **Abuse limits.** There is a per-IP rate limit (faucet: 3 per 10 minutes). It is held in
   memory per server instance, so it is best-effort, not a security boundary.
-- **Rules-based auditor.** The auditor is a set of rules, not a model, and it only flags. People
-  decide.
+- **Auditor.** The rules always run. The AI reader runs only when `GEMINI_API_KEY` is set and the
+  free tier answers; then it can add flags and explanations, but it can be wrong and it only
+  flags. People decide. The live demo runs "Rules" until a key is added.
+- **Impact numbers.** "Given" counts the gifts this app recorded. A payment sent to an escrow
+  some other way shows in its balance, not in "Given".
 - **In-kind is partly off chain.** Need lists and parcels live in the app store. Only the
   charity-signed receipts and surplus moves are on chain, as memo hashes. Nobody checks what is
   in a parcel except the charity that signs for it.

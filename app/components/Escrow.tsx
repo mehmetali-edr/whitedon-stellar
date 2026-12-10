@@ -8,6 +8,7 @@ import { ROLE_LABEL, STATUS } from "@/lib/milestones";
 import { refreshCampaigns, twAct, useCampaigns, type CampaignStellar, type CampaignsState } from "@/lib/useCampaigns";
 import { signOnly, useStellarWallet } from "@/lib/useStellarWallet";
 import type { Evidence } from "@/lib/evidence";
+import { AuditBody, AuditMode } from "./AuditView";
 
 export const $ = (n: number, d = 0) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const short = (a: string) => a.slice(0, 4) + "…" + a.slice(-4);
@@ -142,15 +143,8 @@ function EvidenceItem({ e }: { e: Evidence }) {
       <div className="note mono" style={{ fontSize: 11, wordBreak: "break-all" }}>sha256 {e.sha256}</div>
       {e.audit && (
         <details className="audit-more">
-          <summary>Auditor: risk {e.audit.score}/100 · {e.audit.flags.filter((f) => f.status === "fail" || f.status === "warn").length} flags</summary>
-          <div className="note" style={{ margin: "6px 0" }}>{e.audit.verdict}</div>
-          {e.audit.flags.map((f) => (
-            <div key={f.id} className="row note" style={{ gap: 8, alignItems: "start" }}>
-              <span>{f.status === "ok" ? "✅" : f.status === "warn" ? "⚠️" : f.status === "fail" ? "⛔" : "•"}</span>
-              <span><b style={{ color: "var(--text)" }}>{f.label}:</b> {f.detail}</span>
-            </div>
-          ))}
-          <div className="note" style={{ marginTop: 6, fontSize: 12 }}>The auditor runs on rules and only flags. It cannot stop or approve money; people decide.</div>
+          <summary>Auditor: risk {e.audit.score}/100 · {e.audit.flags.filter((f) => f.status === "fail" || f.status === "warn").length} flags · <AuditMode a={e.audit} /></summary>
+          <div style={{ marginTop: 6 }}><AuditBody a={e.audit} /></div>
         </details>
       )}
     </div>
@@ -184,7 +178,7 @@ function EvidenceForm({ c, index, onDone }: { c: CampaignStellar; index: number;
       await refreshCampaigns();
       onDone();
       return { hash: a.evidence.anchorTx };
-    }, "Uploaded. You signed the file's hash onto Stellar" + (kind === "invoice" ? " and the auditor checked the invoice." : "."));
+    }, "Uploaded. You signed the file's hash onto Stellar" + (kind === "invoice" ? " and the auditor checked the invoice (the AI reader can take a few seconds)." : "."));
   return (
     <div className="grid card pad" style={{ gap: 8, boxShadow: "none", background: "var(--surface-2)" }}>
       <div className="filter">
