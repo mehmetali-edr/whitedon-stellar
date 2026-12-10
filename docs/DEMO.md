@@ -126,3 +126,10 @@ only, 0% fee."
   opens with the escrow payment ready to sign (SEP-7)."
 
 Import the `verifier` key into Freighter the same way as the role keys, from the same secrets file.
+- **Impact and receipt.** Open `/impact`. "Every number links to Stellar: what was given, what's
+  still in escrow, what was paid and what was settled." Connect the donor wallet and click
+  Receipt (PDF) on a zakat gift. It shows the madhhab, the transaction and a QR code to the
+  tracking page.
+- **Auditor.** In Invoice review, each invoice says "AI + rules" or "Rules", so you can see which
+  auditor ran. With `GEMINI_API_KEY` set, upload an invoice PDF and show the AI's plain-English
+  reasons.

@@ -151,3 +151,13 @@ admin, donor, signer1, signer2, auditor, resolver, org. Public addresses: `app/l
   - **SEP-7 phone giving.** A QR leads to `/give/<campaign>`, which hands the wallet a
     `web+stellar:tx` request with a callback. The callback accepts only the transaction it built.
     The live test (`scripts/sep7-e2e.mts`) passed on whitedon-stellar.vercel.app.
+- **Dec 10.**
+  - **Auditor.** New rules for invoice splitting and duplicate billing, with unit tests. There is
+    an optional Gemini reader that reads the PDF and compares it with the typed fields; it runs
+    only when `GEMINI_API_KEY` is set. Each invoice is labelled "AI + rules" or "Rules", and the
+    result is stored with the invoice record.
+  - **`/impact`.** Public totals, each linked to its escrow, payment, ruling and receipt
+    transactions.
+  - **PDF receipts.** Made in the browser with jsPDF, with a QR code to `/track/<tx>`.
+  - **README.** Added a mermaid money-flow diagram.
+  - **Live e2e.** Passed on campaign 6.
