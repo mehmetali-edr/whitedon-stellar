@@ -1,6 +1,6 @@
 # Demo: video script and recording setup
 
-Live site: https://whitedon-stellar.vercel.app (Stellar testnet)
+Live site: https://whitedon.tech (Stellar testnet; also https://whitedon-stellar.vercel.app)
 
 ## Before recording
 

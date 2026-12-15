@@ -44,9 +44,22 @@ function eventLabel(kind: string) {
   return key ? EVENT_TR[key] : { k: "pending" as const, t: kind };
 }
 
-export function activity(s: CampaignsState | null, limit = 30): Activity[] {
-  if (!s) return [];
+/** Events read from Stellar itself (/api/activity), so the feed survives a wiped app log. */
+export type ChainEvent = { id: string; tx: string; t: number; campaign: number | null; kind: string; amount?: number; from?: string };
+
+function fromChain(e: ChainEvent): Activity {
+  const name = e.campaign !== null ? campaignName(e.campaign) : "Zakat wallet";
+  if (e.kind === "fund") return { id: e.id, t: e.t, k: "in", title: `${usdFmt(e.amount ?? 0)} donation`, sub: name, who: e.from ? donorTag(e.from) : "donor", tx: e.tx };
+  if (e.kind === "zakat") return { id: e.id, t: e.t, k: "zakat", title: `${usdFmt(e.amount ?? 0)} zakat`, sub: name, who: e.from ? donorTag(e.from) : "zakat wallet", tx: e.tx };
+  if (e.kind === "hawl") return { id: e.id, t: e.t, k: "pending", title: "Hawl started on chain", sub: "Zakat wallet", who: "zakat contract", tx: e.tx };
+  const l = eventLabel(e.kind);
+  return { id: e.id, t: e.t, k: l.k, title: e.amount && e.kind === "release" ? `Supplier paid ${usdFmt(e.amount)}` : l.t, sub: name, who: "escrow", tx: e.tx };
+}
+
+export function activity(s: CampaignsState | null, limit = 30, chain: ChainEvent[] = []): Activity[] {
+  if (!s && !chain.length) return [];
   const out: Activity[] = [];
+  if (!s) return chain.map(fromChain).slice(0, limit);
   for (const c of s.campaigns) {
     const name = campaignName(c.id);
     c.escrow?.deposits.forEach((d, i) =>
@@ -71,5 +84,7 @@ export function activity(s: CampaignsState | null, limit = 30): Activity[] {
       });
     });
   }
+  const known = new Set(out.map((a) => a.tx).filter(Boolean));
+  for (const e of chain) if (!known.has(e.tx)) out.push(fromChain(e));
   return out.sort((a, b) => b.t - a.t).slice(0, limit);
 }

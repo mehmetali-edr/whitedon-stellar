@@ -7,6 +7,7 @@ import { activity, campaignName, progress, totals as sum, usdFmt as usd } from "
 import { expert } from "@/lib/stellar";
 import { CampaignCard, ago } from "@/components/Bits";
 import { ActivityFeed, CountUp, LiveTicker, money } from "@/components/Motion";
+import { useChainActivity } from "@/lib/useChainActivity";
 
 export default function Home() {
   const state = useCampaigns();
@@ -20,7 +21,8 @@ export default function Home() {
   const featured = [lead, ...CAMPAIGNS.filter((m) => m.id !== lead.id).sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.id - a.id).slice(0, 2)];
   const audits = (state?.campaigns ?? []).flatMap((c) => c.evidence.filter((e) => e.audit).map((e) => ({ e, c }))).sort((a, b) => b.e.at - a.e.at);
   const lastAudit = audits[0];
-  const recent = activity(state, 40).filter((a) => a.k === "in").slice(0, 6);
+  const chain = useChainActivity();
+  const recent = activity(state, 40, chain).filter((a) => a.k === "in" || a.k === "zakat").slice(0, 6);
 
   return (
     <div className="home-wrap">

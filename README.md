@@ -21,7 +21,7 @@ Built for **Build Your Bridge** (Stellar / Rise In), December 2026. Commit `51ef
 earlier Solana version from before the hackathon. Everything after it was written during the
 hackathon (see [STELLAR_PORT.md](STELLAR_PORT.md)).
 
-**Live demo:** https://whitedon-stellar.vercel.app (testnet). Recording guide, video script and
+**Live demo:** https://whitedon.tech (testnet; mirror: https://whitedon-stellar.vercel.app). Recording guide, video script and
 Freighter setup: [docs/DEMO.md](docs/DEMO.md).
 
 | Zakat wallet | Campaign escrow | Invoice review |
@@ -56,7 +56,7 @@ auditor holds no escrow role: it can flag, never move or stop money.
 
 ## Golden path (what the demo shows)
 
-**Short on time?** Open [`/try`](https://whitedon-stellar.vercel.app/try). It is the path below as a checklist that ticks itself as each step happens on chain. Without a wallet, it links to real testnet runs instead.
+**Short on time?** Open [`/try`](https://whitedon.tech/try). It is the path below as a checklist that ticks itself as each step happens on chain. Without a wallet, it links to real testnet runs instead.
 
 1. **Funded wallet.** The user connects Freighter, xBull, Albedo or another wallet through
    Stellar Wallets Kit. "Load demo balance" gives testnet XLM, 100 g of mock gold (TXAU) and

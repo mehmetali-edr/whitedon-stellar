@@ -3,6 +3,7 @@
 // live on-chain ticker. All of them respect prefers-reduced-motion via CSS.
 import { useEffect, useRef, useState } from "react";
 import { activity, usdFmt } from "@/lib/activity";
+import { useChainActivity } from "@/lib/useChainActivity";
 import { useCampaigns } from "@/lib/useCampaigns";
 
 
@@ -42,6 +43,7 @@ export function Manifesto() {
 /** Third column on wide screens: the latest on-chain events as a timeline. */
 export function ActivityFeed() {
   const state = useCampaigns();
+  const chain = useChainActivity();
   // re-render every few seconds so "12s ago" keeps ticking
   const [now, setNow] = useState(() => Date.now() / 1000);
   useEffect(() => {
@@ -50,7 +52,7 @@ export function ActivityFeed() {
   }, []);
   // remember which events were already on screen, to flash the new ones
   const seen = useRef<Set<string> | null>(null);
-  const items = activity(state, 16);
+  const items = activity(state, 16, chain);
   const fresh = new Set(seen.current ? items.filter((it) => !seen.current!.has(it.id)).map((it) => it.id) : []);
   useEffect(() => {
     if (state) seen.current = new Set(items.map((it) => it.id));
@@ -77,8 +79,9 @@ export function ActivityFeed() {
         <b>Live activity</b>
         <span className="chip ok" translate="no"><span className="pulse" /> live</span>
       </div>
-      {!state && [0, 1, 2, 3, 4].map((i) => <div key={i} className="act skeleton-line" />)}
-      {state && (
+      {!state && !items.length && [0, 1, 2, 3, 4].map((i) => <div key={i} className="act skeleton-line" />)}
+      {state && !items.length && <div className="note" style={{ padding: "10px 2px" }}>No activity yet. Gifts, invoices and payments appear here as they happen on Stellar.</div>}
+      {!!items.length && (
         <div className="act-window">
           {/* two copies scroll upward forever; hover pauses */}
           <div className="act-track" style={{ animationDuration: `${Math.max(40, items.length * 6)}s` }}>
@@ -128,8 +131,9 @@ export const money = (n: number) => usdFmt(Math.round(n));
 /** Endless strip of the latest on-chain events. */
 export function LiveTicker() {
   const state = useCampaigns();
-  if (!state) return <div className="ticker skeleton" />;
-  const items = activity(state, 14).map((a) => ({ k: a.k, text: `${a.title} · ${a.sub}`, who: a.who }));
+  const chain = useChainActivity();
+  if (!state && !chain.length) return <div className="ticker skeleton" />;
+  const items = activity(state, 14, chain).map((a) => ({ k: a.k, text: `${a.title} · ${a.sub}`, who: a.who }));
   const row = items.map((it, n) => (
     <span className={`tick ${it.k}`} key={n}>
       <i />

@@ -16,7 +16,7 @@ const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"] });
 const serif = Instrument_Serif({ variable: "--font-serif", subsets: ["latin", "latin-ext"], weight: "400", style: ["normal", "italic"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://whitedon-stellar.vercel.app"),
+  metadataBase: new URL("https://whitedon.tech"),
   title: "WhiteDon · See where your gift goes",
   description: "A Stellar testnet demo: a zakat wallet and Trustless Work escrows that pay suppliers per delivery, with every invoice traceable on chain.",
 };
