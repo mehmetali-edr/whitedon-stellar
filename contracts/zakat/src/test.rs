@@ -1,4 +1,6 @@
 #![cfg(test)]
+// Amounts are written as whole.7-decimal units (6_000_0000000 = 6,000 USDC).
+#![allow(clippy::inconsistent_digit_grouping)]
 extern crate std;
 
 use super::*;
@@ -142,6 +144,94 @@ fn only_admin_changes_hawl_length() {
     c.set_hawl_secs(&LUNAR_YEAR_SECS);
     assert_eq!(env.auths()[0].0, admin);
     assert_eq!(c.hawl_secs(), LUNAR_YEAR_SECS);
+}
+
+#[test]
+fn every_user_call_needs_the_users_signature() {
+    let env = Env::default();
+    env.ledger().set_timestamp(1_000);
+    let admin = Address::generate(&env);
+    let id = env.register(ZakatWallet, (admin, YEAR));
+    let c = ZakatWalletClient::new(&env, &id);
+    let user = Address::generate(&env);
+    let token = Address::generate(&env);
+    let splits = vec![&env, Split { to: Address::generate(&env), amount: 1, kind: Kind::Zakat }];
+    // no auth mocked: each call that acts for the user is refused
+    assert!(c.try_start_hawl(&user, &Madhhab::Hanafi, &NISAB, &NISAB).is_err());
+    assert!(c.try_set_madhhab(&user, &Madhhab::Shafii).is_err());
+    assert!(c.try_checkpoint(&user, &0, &NISAB).is_err());
+    assert!(c.try_pay_zakat(&user, &token, &splits, &true).is_err());
+    // with auth, the signature recorded is the user's own
+    env.mock_all_auths();
+    c.start_hawl(&user, &Madhhab::Hanafi, &NISAB, &NISAB);
+    assert_eq!(env.auths()[0].0, user);
+}
+
+#[test]
+fn double_start_and_calls_without_a_hawl_are_refused() {
+    let t = setup();
+    assert_eq!(t.c.try_set_madhhab(&t.user, &Madhhab::Shafii).unwrap_err(), Ok(err(Error::NoHawl)));
+    assert_eq!(t.c.try_checkpoint(&t.user, &0, &NISAB).unwrap_err(), Ok(err(Error::NoHawl)));
+    assert_eq!(t.c.try_seconds_left(&t.user).unwrap_err(), Ok(err(Error::NoHawl)));
+    assert_eq!(t.c.zakat_due(&t.user, &10_000_0000000, &NISAB), 0);
+    t.c.start_hawl(&t.user, &Madhhab::Hanafi, &10_000_0000000, &NISAB);
+    let r = t.c.try_start_hawl(&t.user, &Madhhab::Hanafi, &10_000_0000000, &NISAB);
+    assert_eq!(r.unwrap_err(), Ok(err(Error::AlreadyStarted)));
+    // a stopped hawl (below nisab) cannot be paid
+    t.c.set_madhhab(&t.user, &Madhhab::Shafii);
+    assert!(t.c.checkpoint(&t.user, &1, &NISAB));
+    later(&t.env, YEAR);
+    let splits = vec![&t.env, Split { to: Address::generate(&t.env), amount: 1, kind: Kind::Zakat }];
+    let r = t.c.try_pay_zakat(&t.user, &t.token.address, &splits, &true);
+    assert_eq!(r.unwrap_err(), Ok(err(Error::NoHawl)));
+}
+
+#[test]
+fn bad_amounts_and_config_are_refused() {
+    let t = setup();
+    assert_eq!(t.c.try_start_hawl(&t.user, &Madhhab::Hanafi, &10, &0).unwrap_err(), Ok(err(Error::BadAmount)));
+    assert_eq!(t.c.try_start_hawl(&t.user, &Madhhab::Hanafi, &-1, &NISAB).unwrap_err(), Ok(err(Error::BadAmount)));
+    assert_eq!(t.c.try_set_hawl_secs(&0).unwrap_err(), Ok(err(Error::BadConfig)));
+    t.c.start_hawl(&t.user, &Madhhab::Hanafi, &10_000_0000000, &NISAB);
+    later(&t.env, YEAR);
+    let neg = vec![&t.env, Split { to: Address::generate(&t.env), amount: -5, kind: Kind::Zakat }];
+    assert_eq!(t.c.try_pay_zakat(&t.user, &t.token.address, &neg, &true).unwrap_err(), Ok(err(Error::BadAmount)));
+    // huge declared balances do not wrap around: they fail instead of giving a wrong amount
+    assert!(t.c.try_zakat_due(&t.user, &i128::MAX, &NISAB).is_err());
+    let huge = vec![
+        &t.env,
+        Split { to: Address::generate(&t.env), amount: i128::MAX, kind: Kind::Zakat },
+        Split { to: Address::generate(&t.env), amount: i128::MAX, kind: Kind::Zakat },
+    ];
+    assert!(t.c.try_pay_zakat(&t.user, &t.token.address, &huge, &true).is_err());
+}
+
+#[test]
+fn a_failed_payment_changes_nothing() {
+    let t = setup();
+    t.c.start_hawl(&t.user, &Madhhab::Hanafi, &10_000_0000000, &NISAB);
+    later(&t.env, YEAR);
+    let before = t.c.hawl(&t.user).unwrap();
+    // more than the wallet holds: the transfer fails, so no receipt and the hawl is untouched
+    let splits = vec![&t.env, Split { to: Address::generate(&t.env), amount: 30_000_0000000, kind: Kind::Zakat }];
+    assert!(t.c.try_pay_zakat(&t.user, &t.token.address, &splits, &true).is_err());
+    assert_eq!(t.c.hawl(&t.user).unwrap(), before);
+    assert_eq!(t.c.receipt(&t.user, &1), None);
+}
+
+#[test]
+fn madhhab_change_mid_year_applies_the_new_rule() {
+    let t = setup();
+    t.c.start_hawl(&t.user, &Madhhab::Hanafi, &10_000_0000000, &NISAB);
+    later(&t.env, 30);
+    // Hanafi: a dip below nisab does not stop the hawl
+    assert!(!t.c.checkpoint(&t.user, &1_000_0000000, &NISAB));
+    t.c.set_madhhab(&t.user, &Madhhab::Hanbali);
+    assert_eq!(t.c.hawl(&t.user).unwrap().madhhab, Madhhab::Hanbali);
+    // the same dip now stops it, and nothing is due at the year end
+    assert!(t.c.checkpoint(&t.user, &1_000_0000000, &NISAB));
+    later(&t.env, YEAR);
+    assert_eq!(t.c.zakat_due(&t.user, &10_000_0000000, &NISAB), 0);
 }
 
 fn err(e: Error) -> soroban_sdk::Error {

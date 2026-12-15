@@ -25,7 +25,7 @@ admin, donor, signer1, signer2, auditor, resolver, org. Public addresses: `app/l
   admin `set_hawl_secs`.
 - Balances and nisab are declared by the caller (priced off-chain): an estimate tool, not a zakat
   collector, not a fatwa.
-- Tests: `cargo test` in `contracts/zakat`: 6/6 pass.
+- Tests: `cargo test` in `contracts/zakat`: 6/6 pass (11/11 after the Dec 15 hardening tests; clippy clean, no contract change).
 - Deploy: `bash scripts/deploy-zakat.sh [hawl_secs]`. Testnet smoke test: `bash scripts/smoke-zakat.sh`.
   Result Dec 9: early pay -> `#2 HawlNotComplete`, no niyyah -> `#3 NiyyahRequired`, after 120 s
   due = 250 of 10,000 (2.5%), paid in 3 splits (2 zakat + 1 sadaqah), receipt year 1 stored:

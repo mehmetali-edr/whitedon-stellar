@@ -246,7 +246,7 @@ npm run dev                    # http://localhost:3500
   - `npx tsx scripts/demo-reset.mts --escrows 2,5 --inkind`: a clean slate for recording. It
     points those campaigns at fresh escrows and clears their log, evidence and parcels. Add
     `--env .env.live` (from `npx vercel env pull .env.live`) to reset the hosted store.
-- **Contract.** Run `cd contracts/zakat && cargo test`. Deploy with `bash scripts/deploy-zakat.sh`.
+- **Contract.** Run `cd contracts/zakat && cargo test` (11 tests: hawl rules per madhhab, a madhhab change mid-year, niyyah, double payment in one year, the user's own signature on every call, bad and overflowing amounts, and that a failed payment changes nothing). `cargo clippy --all-targets` is clean. Deploy with `bash scripts/deploy-zakat.sh`.
 
 ## Honest limits
 
