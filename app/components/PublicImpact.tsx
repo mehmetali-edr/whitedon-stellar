@@ -64,7 +64,7 @@ export function PublicImpact() {
         <div className="card pad stat"><b>{units.toLocaleString("en-US")}</b><span>goods received at the depot ({received.length} parcels)</span></div>
       </div>
       <div className="card pad">
-        <h3 style={{ fontSize: 16, marginBottom: 8 }}>Every number, with its proof</h3>
+        <h2 style={{ fontSize: 16, marginBottom: 8 }}>Every number, with its proof</h2>
         <div className="org-scroll">
           <table className="org-table">
             <thead><tr><th>Campaign</th><th>Given</th><th>Gift transactions</th><th>In escrow</th><th>Paid</th><th>Payments</th><th>Settled</th><th>Rulings</th></tr></thead>

@@ -201,4 +201,4 @@ details.audit-more[open] summary { margin-bottom: 8px; }
 :root:not([data-theme="dark"]) .trace .eyebrow { color: var(--gold-2); }
 :root:not([data-theme="dark"]) { --muted: #6b5649; }
 :root:not([data-theme="dark"]) .chip.ok { color: #0b6e50; }
-:root:not([data-theme="dark"]) .filter button.on, :root:not([data-theme="dark"]) .amounts button.on { color: #96441c; }
+:root:not([data-theme="dark"]) .amounts button.on { color: #96441c; }
