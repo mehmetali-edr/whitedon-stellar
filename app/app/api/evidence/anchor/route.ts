@@ -6,10 +6,10 @@ import { limited } from "@/lib/ratelimit";
 export async function POST(req: Request) {
   const rl = limited(req, "evidence", 30, 60);
   if (rl) return rl;
-  const { id, signedXdr } = (await req.json().catch(() => ({}))) as { id?: unknown; signedXdr?: unknown };
+  const { id, signedXdr, ticket } = (await req.json().catch(() => ({}))) as { id?: unknown; signedXdr?: unknown; ticket?: unknown };
   if (typeof id !== "string" || !/^[0-9a-f]{16}$/.test(id)) return NextResponse.json({ error: "Invalid upload id" }, { status: 400 });
   try {
-    return NextResponse.json({ evidence: await anchorEvidence(id, signedXdr) });
+    return NextResponse.json({ evidence: await anchorEvidence(id, signedXdr, ticket) });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 400 });
   }

@@ -107,7 +107,13 @@ export async function getEscrow(contractId: string, maxAgeMs = 8000): Promise<Es
     ]);
     const e = Array.isArray(raw) ? raw[0] : (raw as RawEscrow);
     const log = (await readLog()).filter((l) => l.contractId === contractId);
-    const deposits = log.filter((l) => l.action === "fund").map((l) => ({ from: l.actor, amount: l.amount ?? 0, tx: l.tx, at: new Date(l.at * 1000).toISOString(), kind: l.reason === "zakat" || l.reason === "sadaqah" ? (l.reason as "zakat" | "sadaqah") : undefined }));
+    const deposits: EscrowView["deposits"] = log.filter((l) => l.action === "fund").map((l) => ({ from: l.actor, amount: l.amount ?? 0, tx: l.tx, at: new Date(l.at * 1000).toISOString(), kind: l.reason === "zakat" || l.reason === "sadaqah" ? (l.reason as "zakat" | "sadaqah") : undefined }));
+    // Gifts read from Stellar itself, so totals survive a wiped app log (temporary storage).
+    const known = new Set(deposits.map((d) => d.tx));
+    const { chainActivity } = await import("./chainActivity");
+    for (const ev of await chainActivity(200).catch(() => []))
+      if (ev.contract === contractId && (ev.kind === "fund" || ev.kind === "zakat") && ev.amount && ev.from && !known.has(ev.tx))
+        deposits.push({ from: ev.from, amount: ev.amount, tx: ev.tx, at: new Date(ev.t * 1000).toISOString(), kind: ev.kind === "zakat" ? "zakat" : undefined });
     const milestones: MilestoneView[] = (e?.milestones ?? []).map((m, index) => {
       const f = m.flags ?? {};
       const disputeLog = log.filter((l) => l.action === "dispute" && l.index === index).at(-1);

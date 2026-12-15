@@ -204,7 +204,7 @@ function EvidenceForm({ c, index, onDone }: { c: CampaignStellar; index: number;
       if (r.error) throw new Error(r.error);
       // The charity signs the anchor in its own wallet: a tx whose memo is the file's sha256.
       const signedXdr = await signOnly(r.xdr);
-      const a = await fetch("/api/evidence/anchor", { method: "POST", body: JSON.stringify({ id: r.evidence.id, signedXdr }) }).then((x) => x.json());
+      const a = await fetch("/api/evidence/anchor", { method: "POST", body: JSON.stringify({ id: r.evidence.id, signedXdr, ticket: r.ticket }) }).then((x) => x.json());
       if (a.error) throw new Error(a.error);
       await refreshCampaigns();
       onDone();

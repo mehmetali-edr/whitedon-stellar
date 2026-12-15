@@ -3,7 +3,7 @@
 // An upload stays pending (and hidden) until the charity has signed its anchor.
 // The auditor only flags with reasons; the two human approvers decide in their own wallets.
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { auditLine, type Flag, type InvoiceLine } from "./audit";
 import { aiFlags, aiReview, type AiReview, type AiStatus } from "./aiAudit";
 import { assertCharity, proofXdr, submitProof } from "./proof";
@@ -66,6 +66,28 @@ async function audit(input: { campaign: number; milestone: number; mime: string;
 // ---------------------------------------------------------------- add (two steps)
 const PENDING = "evidence-pending";
 
+// The pending upload also travels to the browser as a server-signed ticket, so step 2 works even
+// when it reaches another server instance (temporary storage is per instance until Upstash is on).
+// The browser cannot change it: the HMAC key never leaves the server.
+const ticketKey = () => createHash("sha256").update("whitedon-pending|" + (process.env.TRUSTLESS_WORK_API_KEY ?? "") + "|" + (process.env.STELLAR_KEYS ?? "")).digest();
+function makeTicket(ev: Evidence) {
+  const body = Buffer.from(JSON.stringify(ev)).toString("base64url");
+  return body + "." + createHmac("sha256", ticketKey()).update(body).digest("base64url");
+}
+function readTicket(ticket: unknown): Evidence | null {
+  if (typeof ticket !== "string" || ticket.length > 200_000) return null;
+  const [body, mac] = ticket.split(".");
+  if (!body || !mac) return null;
+  const want = createHmac("sha256", ticketKey()).update(body).digest();
+  const got = Buffer.from(mac, "base64url");
+  if (got.length !== want.length || !timingSafeEqual(got, want)) return null;
+  try {
+    return JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Evidence;
+  } catch {
+    return null;
+  }
+}
+
 /** Step 1: hash, pin and audit the file; returns the anchor tx for the charity's wallet to sign. */
 export async function addEvidence(input: { signer: string; campaign: number; milestone: number; kind: Evidence["kind"]; name: string; mime: string; bytes: Buffer; line?: InvoiceLine }) {
   assertCharity(input.signer);
@@ -96,13 +118,14 @@ export async function addEvidence(input: { signer: string; campaign: number; mil
     l.push(ev);
     if (l.length > 40) l.splice(0, l.length - 40);
   });
-  return { evidence: ev, xdr };
+  return { evidence: ev, xdr, ticket: makeTicket(ev) };
 }
 
 /** Step 2: the charity signed the anchor; submit it and publish the evidence. */
-export async function anchorEvidence(id: string, signedXdr: unknown) {
+export async function anchorEvidence(id: string, signedXdr: unknown, ticket?: unknown) {
   const pending = (await store.get<Evidence[]>(PENDING)) ?? [];
-  const ev = pending.find((e) => e.id === id);
+  const fromTicket = readTicket(ticket);
+  const ev = pending.find((e) => e.id === id) ?? (fromTicket?.id === id ? fromTicket : undefined);
   if (!ev) throw new Error("Upload not found; upload the file again.");
   ev.anchorTx = await submitProof(signedXdr, ev.sha256);
   await update<Evidence[]>(PENDING, [], (l) => void l.splice(0, l.length, ...l.filter((x) => x.id !== id)));

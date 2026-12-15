@@ -8,7 +8,7 @@ import cfg from "./stellar-config.json";
 import { escrowIds } from "./tw";
 import { ZAKAT_ID } from "./stellar";
 
-export type ChainEvent = { id: string; tx: string; t: number; campaign: number | null; kind: string; amount?: number; from?: string };
+export type ChainEvent = { id: string; tx: string; t: number; campaign: number | null; kind: string; amount?: number; from?: string; contract?: string };
 
 const ACCOUNTS = ["donor", "org", "signer1", "signer2", "resolver"].map((k) => (cfg.accounts as Record<string, string>)[k]).filter(Boolean);
 const KIND: Record<string, string> = {
@@ -72,6 +72,7 @@ export async function chainActivity(limit = 40): Promise<ChainEvent[]> {
         kind,
         amount,
         from: changes.find((c) => c.to === contract || (zakatTo && c.to === zakatTo))?.from,
+        contract: isZakat ? zakatTo : contract,
       });
     }
   }

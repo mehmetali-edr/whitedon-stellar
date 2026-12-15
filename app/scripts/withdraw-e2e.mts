@@ -22,7 +22,7 @@ fd.append("file", new Blob([`%PDF-1.4\n% wrong invoice ${Date.now()} ${Math.rand
 for (const [k, v] of Object.entries({ campaign: OPEN, milestone: 0, kind: "invoice", qty: 1, item: "blankets", unit: 100, supplier: -1, vkn: "", invoiceNo: "WRONG-" + Date.now(), date: new Date().toISOString().slice(0, 10), signer: kp("org").publicKey() })) fd.append(k, String(v));
 const u = await fetch(APP + "/api/evidence", { method: "POST", body: fd }).then((r) => r.json());
 if (u.error) throw new Error(u.error);
-const a = await post("/api/evidence/anchor", { id: u.evidence.id, signedXdr: sign(u.xdr, "org") });
+const a = await post("/api/evidence/anchor", { id: u.evidence.id, signedXdr: sign(u.xdr, "org"), ticket: u.ticket });
 if (a.error) throw new Error(a.error);
 console.log("✓ uploaded invoice", u.evidence.id, "to campaign", OPEN);
 

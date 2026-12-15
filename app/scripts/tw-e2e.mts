@@ -42,7 +42,7 @@ const upload = async (milestone: number, kind: "invoice" | "delivery", fields: R
   // the charity signs the anchor (memo = file sha256) in its own wallet
   const t = TransactionBuilder.fromXDR(u.xdr, cfg.networkPassphrase);
   t.sign(kp("org"));
-  const r = await fetch(APP + "/api/evidence/anchor", { method: "POST", body: JSON.stringify({ id: u.evidence.id, signedXdr: t.toXDR() }) }).then((x) => x.json());
+  const r = await fetch(APP + "/api/evidence/anchor", { method: "POST", body: JSON.stringify({ id: u.evidence.id, signedXdr: t.toXDR(), ticket: u.ticket }) }).then((x) => x.json());
   if (r.error) throw new Error(r.error);
   console.log(`✓ evidence ${kind} m${milestone} sha256 ${r.evidence.sha256.slice(0, 12)}… ${r.evidence.audit ? `risk ${r.evidence.audit.score}` : ""} ${r.evidence.anchorTx ? expert("tx", r.evidence.anchorTx) : ""}`);
   return r.evidence;
