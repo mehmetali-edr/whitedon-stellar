@@ -185,3 +185,12 @@ details.audit-more[open] summary { margin-bottom: 8px; }
 
 /* a button that looks like a link (receipt downloads) */
 .linkish { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
+
+/* /try: the self-ticking golden path */
+.try-steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 14px; }
+.try-steps li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; }
+.try-dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--surface-2); color: var(--text); }
+.try-steps li.done .try-dot { background: var(--brand); color: #fff; }
+.try-steps li.done b { opacity: 0.75; }
+.try-links { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

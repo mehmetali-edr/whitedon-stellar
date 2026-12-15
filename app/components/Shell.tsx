@@ -5,12 +5,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Aurora, Manifesto } from "./Motion";
 import {
   IconMoonStar, IconHeart, IconHome, IconLedger, IconMoon, IconSearch, IconShield, IconSun, LogoMark,
-  IconWallet, IconPen,
+  IconWallet, IconPen, IconPlay,
 } from "./Icons";
 
 // `tab` = short label for the mobile tab bar (5 slots).
 const NAV = [
   { group: "Give", href: "/", label: "Home", icon: IconHome, tab: "Home" },
+  { group: "Give", href: "/try", label: "Try in 60 seconds", icon: IconPlay },
   { group: "Give", href: "/#campaigns", label: "Campaigns", icon: IconHeart },
   { group: "Give", href: "/zakat", label: "Zakat wallet", icon: IconMoonStar, tab: "Zakat" },
   { group: "Give", href: "/goods", label: "Give goods", icon: IconHeart },
