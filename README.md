@@ -274,3 +274,7 @@ npm run dev                    # http://localhost:3500
   in a parcel except the charity that signs for it.
 - **Off-chain log.** Dispute reasons and the deposit list come from WhiteDon's own log. The
   money, the milestone flags and the roles are read from the escrow on chain.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
