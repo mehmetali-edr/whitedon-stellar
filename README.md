@@ -54,6 +54,8 @@ auditor holds no escrow role: it can flag, never move or stop money.
 
 ## Golden path (what the demo shows)
 
+**Short on time?** Open [`/try`](https://whitedon-stellar.vercel.app/try). It is the path below as a checklist that ticks itself as each step happens on chain. Without a wallet, it links to real testnet runs instead.
+
 1. **Funded wallet.** The user connects Freighter, xBull, Albedo or another wallet through
    Stellar Wallets Kit. "Load demo balance" gives testnet XLM, 100 g of mock gold (TXAU) and
    400 testnet USDC.
@@ -268,6 +270,8 @@ npm run dev                    # http://localhost:3500
 - **Contract.** Run `cd contracts/zakat && cargo test` (11 tests: hawl rules per madhhab, a madhhab change mid-year, niyyah, double payment in one year, the user's own signature on every call, bad and overflowing amounts, and that a failed payment changes nothing). `cargo clippy --all-targets` is clean. Deploy with `bash scripts/deploy-zakat.sh`.
 
 ## Honest limits
+
+- **Speed.** On simulated mobile, Lighthouse scores accessibility, best practices and SEO at 100. Performance is 50–85, held back by the large hero photo and the Stellar SDK bundle.
 
 - **Testnet only.** TXAU is a mock asset. USDC is Circle's testnet token; the demo faucet buys
   it on the testnet DEX.

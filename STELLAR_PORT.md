@@ -161,3 +161,14 @@ admin, donor, signer1, signer2, auditor, resolver, org. Public addresses: `app/l
   - **PDF receipts.** Made in the browser with jsPDF, with a QR code to `/track/<tx>`.
   - **README.** Added a mermaid money-flow diagram.
   - **Live e2e.** Passed on campaign 6.
+- **Dec 15.**
+  - **Licence.** Added MIT, after Mali approved it.
+  - **Contract.** Contract tests are 11/11 and clippy is clean. The contract didn't change, so
+    there was no redeploy.
+  - **Invoices.** The charity can withdraw a wrong upload before approval, with a signed reason
+    (tested by `scripts/withdraw-e2e.mts`, which passes locally and on live). The README now has
+    the lifecycle notes.
+  - **`/try`.** New page: a self-ticking golden path, plus a tour of real runs for visitors
+    without a wallet.
+  - **Lighthouse.** Accessibility went from 91–96 to 100 on the key pages, with smaller lazy
+    photos.
