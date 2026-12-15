@@ -8,6 +8,7 @@ import { auditLine, type Flag, type InvoiceLine } from "./audit";
 import { aiFlags, aiReview, type AiReview, type AiStatus } from "./aiAudit";
 import { assertCharity, proofXdr, submitProof } from "./proof";
 import { store, update } from "./store";
+import { escrowIds, getEscrow } from "./tw";
 
 export type { Flag, InvoiceLine };
 
@@ -26,6 +27,8 @@ export type Evidence = {
   line?: InvoiceLine;
   /** mode says honestly which auditor ran: "ai" = the AI read the PDF on top of the rules. */
   audit?: { score: number; flags: Flag[]; verdict: string; mode: "rules" | "ai"; aiStatus?: AiStatus; ai?: AiReview };
+  /** The charity withdrew this upload (wrong file, cancelled order) before the milestone was approved. */
+  withdrawn?: { at: number; reason: string; tx: string };
 };
 
 const KEY = "evidence";
@@ -85,7 +88,7 @@ export async function addEvidence(input: { signer: string; campaign: number; mil
     anchorTx: null,
     at: Math.floor(Date.now() / 1000),
     line: input.line,
-    audit: input.kind === "invoice" && input.line ? await audit(input, input.line, all) : undefined,
+    audit: input.kind === "invoice" && input.line ? await audit(input, input.line, all.filter((e) => !e.withdrawn)) : undefined,
   };
   await update<Evidence[]>(PENDING, [], (l) => {
     const i = l.findIndex((x) => x.id === ev.id);
@@ -105,4 +108,43 @@ export async function anchorEvidence(id: string, signedXdr: unknown) {
   await update<Evidence[]>(PENDING, [], (l) => void l.splice(0, l.length, ...l.filter((x) => x.id !== id)));
   await update<Evidence[]>(KEY, [], (l) => void (l.some((x) => x.sha256 === ev.sha256) || l.push(ev)));
   return ev;
+}
+
+// ---------------------------------------------------------------- withdraw (two steps)
+// The charity can withdraw an upload it made by mistake, but only while the milestone is not yet
+// approved, released or disputed: after that the evidence is part of a decision and stays. The
+// upload is not deleted: it stays visible as "withdrawn", with the reason, and the charity signs
+// the withdrawal on Stellar (memo = sha256 of the withdrawal record).
+export const withdrawRecord = (e: Evidence, reason: string) => `whitedon-evidence-withdrawn|${e.sha256}|campaign:${e.campaign}|milestone:${e.milestone}|reason:${reason}`;
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+
+async function withdrawable(id: string) {
+  const ev = (await listEvidence()).find((e) => e.id === id);
+  if (!ev) throw new Error("Upload not found.");
+  if (ev.withdrawn) throw new Error("This upload was already withdrawn.");
+  const contractId = (await escrowIds())[String(ev.campaign)];
+  const m = contractId ? (await getEscrow(contractId, 0)).milestones[ev.milestone] : undefined;
+  if (m && (m.approved || m.released || m.disputed || m.resolved))
+    throw new Error("This milestone was already approved or disputed, so its evidence stays on the record.");
+  return ev;
+}
+
+export async function withdrawXdr(id: string, signer: string, reason: string) {
+  assertCharity(signer);
+  const r = reason.trim().slice(0, 200);
+  if (r.length < 4) throw new Error("Say briefly why the upload is withdrawn.");
+  const ev = await withdrawable(id);
+  return { xdr: await proofXdr(signer, sha(withdrawRecord(ev, r))), reason: r };
+}
+
+export async function withdraw(id: string, reason: string, signedXdr: unknown) {
+  const ev = await withdrawable(id);
+  const r = reason.trim().slice(0, 200);
+  const tx = await submitProof(signedXdr, sha(withdrawRecord(ev, r)));
+  const w = { at: Math.floor(Date.now() / 1000), reason: r, tx };
+  await update<Evidence[]>(KEY, [], (l) => {
+    const x = l.find((e) => e.id === id);
+    if (x) x.withdrawn = w;
+  });
+  return { ...ev, withdrawn: w };
 }

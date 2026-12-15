@@ -130,17 +130,48 @@ export function DonateBox({ c, title, verified = true }: { c: CampaignStellar; t
   );
 }
 
-function EvidenceItem({ e }: { e: Evidence }) {
+function EvidenceItem({ e, canWithdraw }: { e: Evidence; canWithdraw?: boolean }) {
+  const { address } = useStellarWallet();
+  const { busy, msg, run } = useAction();
+  const [why, setWhy] = useState<string | null>(null);
+  const withdraw = () =>
+    run("w", async () => {
+      const post = (body: object) => fetch("/api/evidence/withdraw", { method: "POST", body: JSON.stringify(body) }).then((x) => x.json());
+      const b = await post({ id: e.id, signer: address, reason: why });
+      if (b.error) throw new Error(b.error);
+      const signedXdr = await signOnly(b.xdr);
+      const r = await post({ id: e.id, reason: b.reason, signedXdr });
+      if (r.error) throw new Error(r.error);
+      await refreshCampaigns();
+      setWhy(null);
+      return { hash: r.evidence.withdrawn.tx };
+    }, "Withdrawn. You signed the withdrawal on Stellar; the upload stays visible with your reason.");
   return (
-    <div className="grid" style={{ gap: 4, padding: "8px 0", borderTop: "1px dashed var(--line, #ddd)" }}>
+    <div className="grid" style={{ gap: 4, padding: "8px 0", borderTop: "1px dashed var(--line, #ddd)", opacity: e.withdrawn ? 0.6 : 1 }}>
       <div className="row between wrap note">
-        <span><b style={{ color: "var(--text)" }}>{e.kind === "invoice" ? "📄 Invoice" : "📷 Delivery photo"}</b> · {e.name} · {(e.size / 1024).toFixed(0)} KB</span>
+        <span style={{ textDecoration: e.withdrawn ? "line-through" : "none" }}><b style={{ color: "var(--text)" }}>{e.kind === "invoice" ? "📄 Invoice" : "📷 Delivery photo"}</b> · {e.name} · {(e.size / 1024).toFixed(0)} KB</span>
         <span className="row" style={{ gap: 8 }}>
           {e.cid && <a className="x" href={ipfs(e.cid)} target="_blank" rel="noreferrer">IPFS</a>}
           {e.anchorTx && <a className="x verify" href={expert("tx", e.anchorTx)} target="_blank" rel="noreferrer">✓ Hash on chain</a>}
         </span>
       </div>
       <div className="note mono" style={{ fontSize: 11, wordBreak: "break-all" }}>sha256 {e.sha256}</div>
+      {e.withdrawn && (
+        <div className="note">
+          <span className="chip">Withdrawn by the charity</span> {e.withdrawn.reason}{" "}
+          <a className="x verify" href={expert("tx", e.withdrawn.tx)} target="_blank" rel="noreferrer">✓ Signed</a>
+        </div>
+      )}
+      {!e.withdrawn && canWithdraw && address && (why === null ? (
+        <button className="x linkish note" style={{ justifySelf: "start" }} onClick={() => setWhy("")}>Withdraw this upload…</button>
+      ) : (
+        <div className="row wrap" style={{ gap: 6 }}>
+          <input className="input" style={{ flex: 1, minWidth: 180 }} placeholder="Why? (wrong file, order cancelled…)" value={why} onChange={(x) => setWhy(x.target.value)} />
+          <button className="btn ghost sm" disabled={!!busy || why.trim().length < 4} onClick={withdraw}>{busy ? "Waiting for your wallet…" : "Sign withdrawal"}</button>
+          <button className="x linkish note" onClick={() => setWhy(null)}>Cancel</button>
+        </div>
+      ))}
+      <MsgBox msg={msg} />
       {e.audit && (
         <details className="audit-more">
           <summary>Auditor: risk {e.audit.score}/100 · {e.audit.flags.filter((f) => f.status === "fail" || f.status === "warn").length} flags · <AuditMode a={e.audit} /></summary>
@@ -216,7 +247,7 @@ export function Milestones({ c }: { c: CampaignStellar }) {
   const rows = c.plan.map((p, i) => ({ p, m: c.escrow?.milestones[i] ?? null }));
   const can = (r: string) => roles.includes(r) && !!c.contractId;
   const evString = (i: number) => {
-    const ev = c.evidence.filter((e) => e.milestone === i);
+    const ev = c.evidence.filter((e) => e.milestone === i && !e.withdrawn);
     return ev.map((e) => `${e.kind}:sha256:${e.sha256}${e.cid ? ` ipfs:${e.cid}` : ""}${e.anchorTx ? ` stellar:${e.anchorTx}` : ""}`).join(" | ").slice(0, 900);
   };
 
@@ -224,8 +255,8 @@ export function Milestones({ c }: { c: CampaignStellar }) {
     <div className="grid" style={{ gap: 12 }}>
       {rows.map(({ p, m }, i) => {
         const ev = c.evidence.filter((e) => e.milestone === i);
-        const hasInvoice = ev.some((e) => e.kind === "invoice");
-        const hasPhoto = ev.some((e) => e.kind === "delivery");
+        const hasInvoice = ev.some((e) => e.kind === "invoice" && !e.withdrawn);
+        const hasPhoto = ev.some((e) => e.kind === "delivery" && !e.withdrawn);
         const delivered = m?.status === STATUS.delivered;
         const approved = !!m?.approved;
         const disputed = !!m?.disputed && !m?.resolved;
@@ -242,7 +273,7 @@ export function Milestones({ c }: { c: CampaignStellar }) {
               {chip}
             </div>
             {(disputed || m?.resolved) && <div className="note">Dispute reason: {m!.disputeReason || "not given"}</div>}
-            {ev.map((e) => <EvidenceItem key={e.id} e={e} />)}
+            {ev.map((e) => <EvidenceItem key={e.id} e={e} canWithdraw={roles.includes("serviceProvider") && !approved && !m?.released && !m?.disputed && !m?.resolved} />)}
             {!ev.length && <div className="note">No invoice or delivery photo yet.</div>}
 
             {address && (

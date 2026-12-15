@@ -33,7 +33,7 @@ export default function Review() {
             <div key={e.id} className="card pad grid" style={{ gap: 8 }}>
               <div className="row between wrap">
                 <div>
-                  <b>{c.plan[e.milestone]?.description}</b>
+                  <b style={{ textDecoration: e.withdrawn ? "line-through" : "none" }}>{c.plan[e.milestone]?.description}</b>{e.withdrawn && <span className="chip" style={{ marginLeft: 8 }}>Withdrawn: {e.withdrawn.reason}</span>}
                   <div className="note"><Link className="x" href={`/campaign/${c.slug}`}>{metaById(c.id)?.title}</Link> · milestone {e.milestone + 1} · {e.line ? `${e.line.qty} × ${e.line.item} @ ${usdFmt(e.line.unit, 2)}` : ""} · {ago(e.at)}</div>
                 </div>
                 <span className="row" style={{ gap: 6 }}>{e.audit && <AuditMode a={e.audit} />}<span className={`chip ${bad.length ? "bad" : "ok"}`}>Risk {e.audit?.score ?? 0}/100 · {bad.length ? `${bad.length} flags` : "no issues"}</span></span>

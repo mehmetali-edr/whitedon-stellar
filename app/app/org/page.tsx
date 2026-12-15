@@ -147,7 +147,7 @@ export default function OrgPanel() {
                     {invoices.map(({ c, e }) => (
                       <tr key={e.id}>
                         <td>{title(c.id)} · m{e.milestone + 1}</td>
-                        <td>{e.line?.invoiceNo || e.name}</td>
+                        <td>{e.line?.invoiceNo || e.name}{e.withdrawn ? " (withdrawn)" : ""}</td>
                         <td>{e.line ? $(e.line.qty * e.line.unit) : ""}</td>
                         <td>{e.audit ? <>risk {e.audit.score}/100{e.audit.flags.filter((f) => f.status === "fail" || f.status === "warn").length ? ` · ${e.audit.flags.filter((f) => f.status === "fail" || f.status === "warn").map((f) => f.label.toLowerCase()).join(", ")}` : " · clean"}</> : ""}</td>
                         <td>{e.anchorTx && <a className="x" href={expert("tx", e.anchorTx)} target="_blank" rel="noreferrer">✓ signed</a>}</td>

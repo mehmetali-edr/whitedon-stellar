@@ -129,6 +129,24 @@ auditor holds no escrow role: it can flag, never move or stop money.
   code to its tracking page. It is made in the browser and says plainly that it is not a tax
   receipt and is on testnet ([sample](docs/sample-receipt.pdf)).
 
+### What happens when something goes wrong
+
+- **Wrong invoice uploaded.** The charity can withdraw an upload, giving a reason, until the
+  milestone is approved or disputed. It signs the withdrawal on Stellar (the memo is the hash of
+  the record). The upload is not deleted: it stays listed as "withdrawn", with the reason, and it
+  no longer counts as evidence for "Mark as delivered", for the auditor's checks or for the
+  tracking page. Once a milestone is approved or disputed, its evidence can't be withdrawn.
+  `scripts/withdraw-e2e.mts` tests all of this.
+- **The auditor is slow or down.** That can't lock money. The auditor runs once, at upload, and
+  holds no escrow role. If the AI reader doesn't answer within its time budget, the rules'
+  result is saved and labelled "Rules". The approver and the release signer can always act.
+- **An approver stops responding, or a delivery goes wrong.** The approver can dispute, and the
+  independent resolver rules on chain. When a campaign closes, the resolver returns what is left
+  to the donors.
+- **A signer has to change.** Not built in this version. The roles are written into each
+  Trustless Work escrow when it is deployed. Changing them means an escrow update signed by the
+  platform address, or deploying a new escrow (which `demo-reset --escrows` does).
+
 ## In-kind giving (goods instead of money)
 
 Campaigns also list the goods they still need (blankets, tents, books, saplings…).
@@ -240,6 +258,7 @@ npm run dev                    # http://localhost:3500
     release (signer2) → second delivery → dispute → resolver refund → withdraw what is left.
   - `npx tsx scripts/inkind-e2e.mts`: over-pledge refused → pledge → ship → charity-signed receipt with surplus → surplus moved on (signed) → wrong signer refused.
   - `npx tsx scripts/sep7-e2e.mts`: acts as a phone wallet. It creates a SEP-7 request, parses the URI, checks that a forged transaction is refused, signs, posts to the callback, and tracks the result.
+  - `npx tsx scripts/withdraw-e2e.mts`: tests the charity withdrawing a wrong invoice. A donor can't withdraw it, it can't be withdrawn twice, and it can't be withdrawn once the milestone is approved.
   - `npx tsx scripts/verify-orgs.mts`: seeds the verified organizations (both signatures on testnet).
   - `npx tsx scripts/tw-setup.mts`: deploys the campaign escrows.
   - `npx tsx scripts/topup-xlm.mts donor`: tops up a demo account with testnet XLM.

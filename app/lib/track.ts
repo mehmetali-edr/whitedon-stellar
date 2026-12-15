@@ -58,7 +58,7 @@ export async function track(tx: string): Promise<Track | null> {
     ];
     (esc?.milestones ?? []).forEach((m, i) => {
       const n = `Delivery ${i + 1}: ${m.description}`;
-      const ev = evidence.filter((e) => e.campaign === f.campaign && e.milestone === i);
+      const ev = evidence.filter((e) => e.campaign === f.campaign && e.milestone === i && !e.withdrawn);
       const inv = ev.find((e) => e.kind === "invoice");
       const photo = ev.find((e) => e.kind === "delivery");
       const act = (a: string) => clog.filter((l) => l.action === a && l.index === i).at(-1);
