@@ -138,7 +138,7 @@ export function LiveTicker() {
     </span>
   ));
   return (
-    <div className="ticker" aria-label="Latest activity">
+    <div className="ticker" role="region" aria-label="Latest activity">
       <span className="ticker-label"><span className="pulse" /> Live</span>
       <div className="ticker-track">
         <div className="ticker-run">{row}{row}</div>

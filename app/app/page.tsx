@@ -72,7 +72,7 @@ export default function Home() {
               return (
                 <Link key={m.id} href={`/campaign/${m.slug}`} className="cine-card">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={m.photo} alt="" />
+                  <img src={m.photo} alt="" loading="lazy" decoding="async" />
                   <span className={`cine-badge ${status}`}>{status === "urgent" ? "● Urgent" : status === "funded" ? "Funded" : "● Ongoing"}</span>
                   <div className="cine-card-body">
                     <b>📍 {m.title}</b>

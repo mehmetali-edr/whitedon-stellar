@@ -194,3 +194,8 @@ details.audit-more[open] summary { margin-bottom: 8px; }
 .try-steps li.done b { opacity: 0.75; }
 .try-links { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* accessibility: small brand-coloured labels need 4.5:1 on the light background */
+:root:not([data-theme="dark"]) .eyebrow { color: #96441c; }
+:root:not([data-theme="dark"]) .page-hero .eyebrow { color: #f3c98a; }
+:root:not([data-theme="dark"]) .trace .eyebrow { color: var(--gold-2); }

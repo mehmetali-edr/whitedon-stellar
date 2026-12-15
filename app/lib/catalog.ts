@@ -11,9 +11,9 @@ export const CATEGORIES = [
   { key: "scholarship", label: "Scholarships", icon: "🎓" },
 ] as const;
 
-const u = (id: string, w = 1200) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=70`;
+const u = (id: string, w = 800) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=70`;
 
-export const CINE_PHOTO = u("photo-1724349620843-99aba60eab8d", 2000);
+export const CINE_PHOTO = u("photo-1724349620843-99aba60eab8d", 1600);
 
 export type CampaignMeta = {
   id: number;

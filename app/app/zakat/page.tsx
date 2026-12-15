@@ -263,7 +263,7 @@ export default function ZakatWallet() {
           <div className="grid" style={{ gap: 6 }}>
             <span className="note">Optional sadaqah (not counted as zakat; building projects such as a mosque or library go here):</span>
             <div className="row" style={{ gap: 8 }}>
-              <select className="input" value={sadaqah.id} onChange={(e) => setSadaqah({ ...sadaqah, id: Number(e.target.value) })}>
+              <select className="input" aria-label="Campaign for your sadaqah" value={sadaqah.id} onChange={(e) => setSadaqah({ ...sadaqah, id: Number(e.target.value) })}>
                 {sadaqahOptions.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
               </select>
               <label className="amt" style={{ width: 110 }}>$
