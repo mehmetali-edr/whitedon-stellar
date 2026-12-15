@@ -1,6 +1,8 @@
 ![WhiteDon](docs/banner.png)
 
-# WhiteDon on Stellar
+# WhiteDon
+
+*Built on Stellar (Soroban + Trustless Work) for the Build Your Bridge hackathon.*
 
 **Give once and see where every dollar went.** WhiteDon is a donation and zakat wallet on the
 Stellar testnet. Donations wait in a [Trustless Work](https://trustlesswork.com) milestone escrow.
