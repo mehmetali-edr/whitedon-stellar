@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Aurora, Manifesto } from "./Motion";
 import {
   IconMoonStar, IconHeart, IconHome, IconLedger, IconMoon, IconSearch, IconShield, IconSun, LogoMark,
-  IconWallet, IconPen, IconPlay, IconMedal, IconSpark, IconBox,
+  IconWallet, IconPen, IconPlay, IconMedal, IconSpark,
 } from "./Icons";
 import DonationAssistant from "./DonationAssistant";
 import { StampHost } from "./Stamp";
@@ -16,10 +16,8 @@ const NAV = [
   { group: "Give", href: "/try", label: "Try in 60 seconds", icon: IconPlay },
   { group: "Give", href: "/#campaigns", label: "Campaigns", icon: IconHeart },
   { group: "Give", href: "/zakat", label: "Zakat", icon: IconMoonStar, tab: "Zakat" },
-  { group: "Give", href: "/zakat/calculator", label: "Zakat calculator", icon: IconLedger },
+  { group: "Give", href: "/zakat/wallet", label: "Zakat wallet", icon: IconWallet },
   { group: "Give", href: "/goods", label: "Give goods", icon: IconHeart },
-  { group: "You", href: "/zakat#wallet", label: "Zakat wallet", icon: IconWallet },
-  { group: "You", href: "/zakat/calculator#assets", label: "My assets", icon: IconBox },
   { group: "You", href: "/impact", label: "Impact & my gifts", icon: IconWallet, tab: "Impact" },
   { group: "You", href: "/badges", label: "My badges", icon: IconMedal },
   { group: "Trust", href: "/ledger", label: "Open ledger", icon: IconLedger, tab: "Ledger" },

@@ -118,7 +118,7 @@ export default function DonationAssistant() {
                       );
                     })}
                     {m.zakat ? (
-                      <Link className="btn" href="/zakat#wallet">Pay zakat in the Zakat wallet →</Link>
+                      <Link className="btn" href="/zakat/wallet">Pay zakat in the Zakat wallet →</Link>
                     ) : (
                       <button className="btn" disabled={busy} onClick={() => give(m.plan!)}>
                         {address ? `Give ${usd(m.plan.reduce((s, a) => s + a.amount, 0))} · ${m.plan.filter((a) => a.amount > 0).length} signature${m.plan.filter((a) => a.amount > 0).length === 1 ? "" : "s"}` : "Connect wallet to give"}

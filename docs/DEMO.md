@@ -50,7 +50,7 @@ zakat wallet on Stellar where every dollar waits in escrow until a delivery is p
 follow it to the invoice it paid."
 
 **0:15 · Zakat wallet: funded wallet, gold vs nisab**
-Connect the donor in Freighter and click "Load demo balance".
+Open "Zakat wallet" in the menu (/zakat/wallet), connect the donor in Freighter and click "Load demo balance".
 "This is my own wallet. The gold price comes live from the Reflector oracle. 100 grams of gold is
 above the 85-gram nisab. The screen counts only this wallet, plus anything I declare outside it,
 minus debts. It's an estimate, not a fatwa, and WhiteDon is not a zakat collector."
