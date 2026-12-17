@@ -1,4 +1,4 @@
-// Static, hand-drawn sunset landscape used behind the faith picker.
+// Static, hand-drawn sunset landscape (original artwork).
 // One SVG, no images, no filters, no animation: cheap to paint.
 export default function SunsetScene() {
   return (

@@ -181,6 +181,8 @@ admin, donor, signer1, signer2, auditor, resolver, org. Public addresses: `app/l
   - **Upstash.** Upstash is on: uploads now survive across server instances (checked on live).
   - **Visuals.** The original's visuals are restored as they were: faith page with the
     mosque/church/temple scenes on a sunset, signer role artwork, the decision stamp, the wallet card.
+  - **Zakat only.** Mali decided to focus on zakat: the other faiths were removed, the mosque
+    scene moved onto `/zakat`, and `/faith` redirects there.
   - **Campaign agent `/start`.** It is back. A verified organization signs the proposal in its own
     wallet (`scripts/agent-e2e.mts` 6/6).
 
@@ -194,7 +196,7 @@ Rule from Mali: everything the original had is here too, except what was removed
 | Wallet card "your gifts" | ✓ | Read from the connected wallet's Stellar history |
 | Campaign page + donate | ✓ | Trustless Work escrow per campaign; "Get test USDC" for new wallets |
 | Donation assistant | ✓ | Home, campaign, zakat pages; Gemini or rules, labelled; donor signs each gift |
-| Zakat & faith giving `/faith` | ✓ | Islam opens the zakat wallet (Soroban contract, madhhab, niyyah); other traditions give into escrows |
+| Zakat & faith giving `/faith` | zakat only (Mali's call, Dec 17) | The mosque and sunset scene sits on `/zakat`; `/faith` redirects there. Christianity, Judaism, Sikhism and Hinduism·Buddhism giving were removed: WhiteDon focuses on zakat |
 | Zakat wallet `/zakat` | ✓ | Nisab from Reflector price, hawl, on-chain receipt |
 | Badges `/badges` | ✓ | Derived from the wallet's own history; no token, so not transferable; plus Zakat and Goods badges |
 | Goods giving `/esya` → `/goods`, depot `/depo` → `/depot` | ✓ | Receipts signed by the charity's wallet |

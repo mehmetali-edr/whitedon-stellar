@@ -2,6 +2,7 @@
 // Zakat wallet on Stellar: own wallet → mock-gold balance vs nisab (Reflector price) →
 // hawl ring (fast mode) → 2.5% → suggested split → niyyah → one signature → on-chain receipt.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import ZakatScene from "@/components/ZakatScene";
 import Link from "next/link";
 import { CAMPAIGNS, CATEGORIES, zakatEligible } from "@/lib/catalog";
 import { useOrgs } from "@/lib/useOrgs";
@@ -157,6 +158,7 @@ export default function ZakatWallet() {
           </p>
         </div>
       </div>
+      <ZakatScene />
 
       <div className="c-grid" style={{ marginTop: 0 }}>
         <div className="grid" style={{ gap: 16 }}>

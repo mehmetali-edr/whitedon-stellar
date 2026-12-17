@@ -15,7 +15,7 @@ const NAV = [
   { group: "Give", href: "/", label: "Home", icon: IconHome, tab: "Home" },
   { group: "Give", href: "/try", label: "Try in 60 seconds", icon: IconPlay },
   { group: "Give", href: "/#campaigns", label: "Campaigns", icon: IconHeart },
-  { group: "Give", href: "/faith", label: "Zakat & faith giving", icon: IconMoonStar, tab: "Zakat" },
+  { group: "Give", href: "/zakat", label: "Zakat", icon: IconMoonStar, tab: "Zakat" },
   { group: "Give", href: "/goods", label: "Give goods", icon: IconHeart },
   { group: "You", href: "/impact", label: "Impact & my gifts", icon: IconWallet, tab: "Impact" },
   { group: "You", href: "/badges", label: "My badges", icon: IconMedal },
@@ -42,7 +42,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     localStorage.setItem("whitedon-theme", t);
     setTheme(t);
   };
-  const on = (href: string) => (href === "/" ? path === "/" : href === "/faith" ? path.startsWith("/faith") || path.startsWith("/zakat") : path.startsWith(href.replace("/#campaigns", "/campaign")));
+  const on = (href: string) => (href === "/" ? path === "/" : path.startsWith(href.replace("/#campaigns", "/campaign")));
 
   return (
     <div className="shell">
@@ -84,7 +84,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         <main className="page" key={path}>{children}</main>
       </div>
       <StampHost />
-      {(path === "/" || path.startsWith("/campaign/") || path === "/zakat" || path === "/faith") && <DonationAssistant />}
+      {(path === "/" || path.startsWith("/campaign/") || path === "/zakat") && <DonationAssistant />}
       <nav className="tabbar">
         {NAV.filter((n) => n.tab).map(({ href, tab, icon: I }) => (
           <Link key={href} href={href} className={on(href) ? "on" : ""}>

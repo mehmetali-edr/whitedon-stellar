@@ -95,7 +95,7 @@ export default function Home() {
 
       <div className="home-pair" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
         <WalletCard />
-        <Link href="/faith" className="card pad grid agent-card" style={{ gap: 10 }}>
+        <Link href="/zakat" className="card pad grid agent-card" style={{ gap: 10 }}>
           <b>🌙 Zakat wallet</b>
           <div style={{ fontSize: 14 }}>Has your gold reached nisab, is your hawl complete? The price comes live from the Reflector oracle, and you split your zakat into campaign escrows with one signature after confirming your niyyah.</div>
           <span className="chip" style={{ justifySelf: "start" }}>Soroban contract · testnet</span>
