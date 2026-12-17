@@ -7,6 +7,7 @@ import { expert, MADHHABS, ZAKAT_ID, type ZakatReceipt } from "@/lib/stellar";
 import { downloadReceipt } from "@/lib/receiptPdf";
 import { useCampaigns } from "@/lib/useCampaigns";
 import { useStellarWallet } from "@/lib/useStellarWallet";
+import { BadgeStrip } from "@/components/Badges";
 import { progress, unix, usdFmt } from "@/lib/activity";
 import { Progress, ago } from "@/components/Bits";
 import { PublicImpact } from "@/components/PublicImpact";
@@ -44,6 +45,7 @@ export default function Impact() {
       ) : (
         <>
           <div className="card pad stat"><b>{usdFmt(total, 2)}</b><span>total donations and zakat (test USDC)</span></div>
+          <div className="card pad" style={{ marginTop: 16 }}><h3 style={{ fontSize: 16, marginBottom: 8 }}>Your badges</h3><BadgeStrip wallet={address} /></div>
           <div className="card pad" style={{ marginTop: 16 }}>
             <h3 style={{ fontSize: 16, marginBottom: 6 }}>Your campaign gifts</h3>
             {mine.map(({ c, d }, i) => (

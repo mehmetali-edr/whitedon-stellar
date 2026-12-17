@@ -202,3 +202,10 @@ details.audit-more[open] summary { margin-bottom: 8px; }
 :root:not([data-theme="dark"]) { --muted: #6b5649; }
 :root:not([data-theme="dark"]) .chip.ok { color: #0b6e50; }
 :root:not([data-theme="dark"]) .amounts button.on { color: #96441c; }
+
+/* Campaign side column: sticky only when it fits the screen, otherwise it scrolls with the page */
+.camp-aside { min-width: 0; }
+@media (min-height: 1100px) { .camp-aside { position: sticky; top: 90px; } }
+.amounts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.amounts button { min-width: 0; padding: 10px 2px; }
+.camp-aside .amt input { min-width: 0; width: 100%; }

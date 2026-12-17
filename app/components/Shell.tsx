@@ -5,8 +5,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Aurora, Manifesto } from "./Motion";
 import {
   IconMoonStar, IconHeart, IconHome, IconLedger, IconMoon, IconSearch, IconShield, IconSun, LogoMark,
-  IconWallet, IconPen, IconPlay,
+  IconWallet, IconPen, IconPlay, IconMedal,
 } from "./Icons";
+import DonationAssistant from "./DonationAssistant";
 
 // `tab` = short label for the mobile tab bar (5 slots).
 const NAV = [
@@ -16,6 +17,7 @@ const NAV = [
   { group: "Give", href: "/zakat", label: "Zakat wallet", icon: IconMoonStar, tab: "Zakat" },
   { group: "Give", href: "/goods", label: "Give goods", icon: IconHeart },
   { group: "You", href: "/impact", label: "Impact & my gifts", icon: IconWallet, tab: "Impact" },
+  { group: "You", href: "/badges", label: "My badges", icon: IconMedal },
   { group: "Trust", href: "/ledger", label: "Open ledger", icon: IconLedger, tab: "Ledger" },
   { group: "Trust", href: "/review", label: "Invoice review", icon: IconShield },
   { group: "Trust", href: "/signers", label: "Approvals", icon: IconPen, tab: "Approve" },
@@ -79,6 +81,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </header>
         <main className="page" key={path}>{children}</main>
       </div>
+      {(path === "/" || path.startsWith("/campaign/") || path === "/zakat") && <DonationAssistant />}
       <nav className="tabbar">
         {NAV.filter((n) => n.tab).map(({ href, tab, icon: I }) => (
           <Link key={href} href={href} className={on(href) ? "on" : ""}>

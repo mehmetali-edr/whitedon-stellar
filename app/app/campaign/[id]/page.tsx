@@ -73,7 +73,7 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
           )}
         </div>
 
-        <aside className="stack" style={{ position: "sticky", top: 90 }}>
+        <aside className="stack camp-aside">
           {c && <DonateBox c={c} title={meta.title} verified={verified !== false} />}
           {c && <PhoneGiveCard slug={meta.slug} disabled={verified === false || !c.contractId || !!c.closedAt} />}
           {c && <CloseCampaign c={c} />}

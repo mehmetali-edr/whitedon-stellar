@@ -1,7 +1,8 @@
 "use client";
 // Trustless Work escrow UI for one campaign: funding, milestones with evidence and the
 // auditor's flags, and role buttons. Every action is signed in the user's own wallet.
-import { useState } from "react";
+import { friendly, loadDemoBalance, readiness, type Readiness } from "@/lib/demoFunds";
+import { useEffect, useState } from "react";
 import { expert } from "@/lib/stellar";
 import { SUPPLIERS } from "@/lib/suppliers";
 import { ROLE_LABEL, STATUS } from "@/lib/milestones";
@@ -25,7 +26,7 @@ function useAction() {
       const r = await f();
       setMsg({ ok: true, text: ok, tx: r ? r.hash : undefined });
     } catch (e) {
-      setMsg({ ok: false, text: (e as Error).message });
+      setMsg({ ok: false, text: friendly(e) });
     } finally {
       setBusy(null);
     }
@@ -103,6 +104,16 @@ export function DonateBox({ c, title, verified = true }: { c: CampaignStellar; t
   const { address, connect } = useStellarWallet();
   const [amount, setAmount] = useState(50);
   const { busy, msg, run } = useAction();
+  const [ready, setReady] = useState<Readiness | null>(null);
+  useEffect(() => {
+    if (!address) return;
+    let live = true;
+    readiness(address).then((r) => live && setReady(r));
+    return () => {
+      live = false;
+    };
+  }, [address, msg]);
+  const needsFunds = !!address && !!ready && (!ready.exists || ready.usdc === null || ready.usdc < amount);
   const disabled = !c.contractId || !!c.closedAt || !verified;
   return (
     <div className="card pad grid" style={{ gap: 14 }}>
@@ -117,6 +128,15 @@ export function DonateBox({ c, title, verified = true }: { c: CampaignStellar; t
         <div className="verdict hold" style={{ fontSize: 13.5 }}>This organization is not verified yet. Donations open once WhiteDon's verification desk has checked its licence and signed the approval on Stellar.</div>
       ) : !address ? (
         <button className="btn" onClick={() => connect().catch(() => {})}>Connect wallet and donate</button>
+      ) : needsFunds ? (
+        <>
+          <div className="verdict wait" style={{ fontSize: 13.5 }}>
+            {!ready!.exists ? "This wallet is not on Stellar testnet yet." : ready!.usdc === null ? "Your wallet cannot hold test USDC yet." : `This wallet has ${$(ready!.usdc ?? 0)} test USDC.`} One click gets you a free demo balance (400 test USDC); your wallet asks for one signature to accept USDC.
+          </div>
+          <button className="btn" disabled={!!busy} onClick={() => run("funds", async () => { const h = await loadDemoBalance(address); return h ? { hash: h } : undefined; }, "Done: your wallet now holds test USDC. You can donate.")}>
+            {busy === "funds" ? "Getting test USDC…" : "Get test USDC (free, testnet)"}
+          </button>
+        </>
       ) : (
         <button className="btn" disabled={disabled || !!busy}
           onClick={() => run("fund", () => twAct({ action: "fund", contractId: c.contractId!, signer: address, amount }), `Thank you! ${$(amount)} went straight into the "${title}" escrow. Nobody can spend it before a delivery is approved.`)}>
@@ -125,7 +145,7 @@ export function DonateBox({ c, title, verified = true }: { c: CampaignStellar; t
       )}
       <MsgBox msg={msg} />
       <div className="note">🔒 Your gift waits in escrow. For each delivery the charity uploads the invoice and a delivery photo, the approver and a separate release signer sign with their own wallets, and only then is the supplier paid. Platform fee 0%. Testnet: no real money.</div>
-      {address && <div className="note" style={{ fontSize: 12 }}>No test USDC? Load a demo balance on the <a className="x" href="/zakat">Zakat wallet</a> page.</div>}
+      {address && ready && !needsFunds && <div className="note" style={{ fontSize: 12 }}>Wallet balance: {$(ready.usdc ?? 0)} test USDC.</div>}
     </div>
   );
 }
