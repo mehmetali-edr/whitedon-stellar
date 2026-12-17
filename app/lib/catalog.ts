@@ -13,6 +13,7 @@ export const CATEGORIES = [
 
 const u = (id: string, w = 800) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=70`;
 
+export const SUNSET_PHOTO = u("photo-1495616811223-4d98c6e9c869", 2000);
 export const CINE_PHOTO = u("photo-1724349620843-99aba60eab8d", 1600);
 
 export type CampaignMeta = {

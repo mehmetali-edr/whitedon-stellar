@@ -1,6 +1,7 @@
 "use client";
 // Trustless Work escrow UI for one campaign: funding, milestones with evidence and the
 // auditor's flags, and role buttons. Every action is signed in the user's own wallet.
+import { showStamp } from "./Stamp";
 import { friendly, loadDemoBalance, readiness, type Readiness } from "@/lib/demoFunds";
 import { useEffect, useState } from "react";
 import { expert } from "@/lib/stellar";
@@ -25,6 +26,8 @@ function useAction() {
     try {
       const r = await f();
       setMsg({ ok: true, text: ok, tx: r ? r.hash : undefined });
+      const kind = /^approve/.test(key) ? "approved" : /^release/.test(key) ? "paid" : /^dispute/.test(key) ? "veto" : null;
+      if (kind) showStamp({ kind, amount: "", line: ok, sig: r ? r.hash : undefined });
     } catch (e) {
       setMsg({ ok: false, text: friendly(e) });
     } finally {

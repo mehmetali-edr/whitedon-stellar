@@ -1,4 +1,5 @@
 // Gold icons for the badge orbs, one per cause plus zakat and goods. Hand-drawn SVG.
+import { FaithEmblem } from "./FaithIcons";
 const MOSQUE = "M32 10c-1 4-2 6-2 6M32 16c-9 3-14 9-14 17h28c0-8-5-14-14-17ZM14 33h36v19H14ZM27 52V42a5 5 0 0 1 10 0v10M8 52V24l3-6 3 6v28M50 52V24l3-6 3 6v28";
 const ZAKAT = "M40 10a20 20 0 1 0 14 34 16 16 0 1 1-14-34ZM48 18l2.4 5 5.6.8-4 4 1 5.6-5-2.6-5 2.6 1-5.6-4-4 5.6-.8Z";
 const BOX = "M10 22 32 12l22 10v22L32 54 10 44ZM10 22l22 10 22-10M32 32v22M21 17l22 10";
@@ -6,6 +7,7 @@ const BOX = "M10 22 32 12l22 10v22L32 54 10 44ZM10 22l22 10 22-10M32 32v22M21 17
 export function BadgeIcon({ cat }: { cat: number | "zakat" | "goods" }) {
   const g = `bi-${cat}`;
   const fill = `url(#${g})`;
+  if (cat === 2) return <FaithEmblem k="islam" className="badge-icon wide" />;
   return (
     <svg viewBox="0 0 64 64" className="badge-icon" aria-hidden>
       <defs>
@@ -70,6 +72,7 @@ export function BadgeIcon({ cat }: { cat: number | "zakat" | "goods" }) {
 
 /** Faint themed silhouette in the card background. */
 export function BadgeWatermark({ cat }: { cat: number | "zakat" | "goods" }) {
+  if (cat === 2) return <FaithEmblem k="islam" className="badge-wm" gold={false} />;
   return (
     <svg viewBox="0 0 64 64" className="badge-wm" aria-hidden fill="currentColor">
       {cat === 0 && <path d="M32 56 8 33a13 13 0 0 1 19-19l5 5 5-5a13 13 0 0 1 19 19Z" />}

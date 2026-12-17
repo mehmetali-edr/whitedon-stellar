@@ -5,6 +5,7 @@ import { metaById } from "@/lib/catalog";
 import { useCampaigns } from "@/lib/useCampaigns";
 import { useStellarWallet } from "@/lib/useStellarWallet";
 import { Milestones, WalletLine, rolesOf } from "@/components/Escrow";
+import { MultisigFlow, SIGNER_THEME, SignerIcon } from "@/components/SignerIcons";
 
 export default function Signers() {
   const s = useCampaigns();
@@ -24,6 +25,18 @@ export default function Signers() {
         </div>
         <WalletLine />
       </div>
+      <section className="badge-stage" style={{ marginBottom: 20 }}>
+        <MultisigFlow />
+        <div className="badge-grid">
+          {SIGNER_THEME.map((t, i) => (
+            <div key={t.name} className="bcard signer-card" style={{ ["--tint" as string]: t.tint }}>
+              <div className="borb small"><SignerIcon i={i} /></div>
+              <h3>{t.name}</h3>
+              <span className="btag">{t.tag}</span>
+            </div>
+          ))}
+        </div>
+      </section>
       {address && !roles.length && <div className="card pad note">This wallet has no role in any escrow. To give, pick a <Link className="x" href="/#campaigns">campaign</Link>.</div>}
       {!s?.twReady && <div className="card pad note">The Trustless Work API key is not set; the buttons will work once the escrows are reachable.</div>}
       <div className="grid" style={{ gap: 18 }}>
