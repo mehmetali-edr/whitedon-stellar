@@ -203,3 +203,19 @@ export async function send(signedXdr: string) {
   invalidateEscrow();
   return r;
 }
+
+/** A one-milestone sandbox escrow whose roles are keys made in a visitor's browser (never sent here). */
+export async function sandboxDeployXdr(r: { org: string; approver: string; releaseSigner: string; resolver: string; supplier: string }) {
+  const res = await call<{ unsignedTransaction?: string }>("POST", `/deployer/${T}`, {
+    signer: r.org,
+    engagementId: `whitedon-sandbox-${Date.now().toString(36)}`,
+    title: "WhiteDon sandbox · try the roles",
+    description: "A $10 testnet escrow whose role keys live only in one visitor's browser.",
+    platformFee: 0,
+    roles: { approver: r.approver, serviceProvider: r.org, platformAddress: r.org, releaseSigner: r.releaseSigner, disputeResolver: r.resolver },
+    milestones: [{ description: "Sandbox delivery: 10 blankets", amount: 10, receiver: r.supplier }],
+    trustline: { address: USDC.issuer, symbol: USDC.code },
+  });
+  if (!res.unsignedTransaction) throw new Error("Trustless Work returned no deploy transaction");
+  return res.unsignedTransaction;
+}

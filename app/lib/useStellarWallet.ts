@@ -44,19 +44,42 @@ export async function disconnectWallet() {
   emit();
 }
 
-/** Signs with the visitor's wallet and submits. */
-export async function signAndSend(unsignedXdr: string) {
+/** Before asking the wallet to sign: it must be on testnet and still connected to this site. */
+async function preflight() {
   if (!address) throw new Error("Connect your wallet first.");
   const k = await getKit();
-  const { signedTxXdr } = await k.signTransaction(unsignedXdr, { networkPassphrase: PASSPHRASE, address });
+  try {
+    const n = await k.getNetwork();
+    if (n?.networkPassphrase && n.networkPassphrase !== PASSPHRASE)
+      throw new Error(`WRONG_NETWORK: Your wallet is on ${/Public Global/.test(n.networkPassphrase) ? "Mainnet" : "another network"}. Switch it to Testnet (in Freighter: Settings → Network → Test Net), then try again.`);
+  } catch (e) {
+    if (String((e as Error)?.message).startsWith("WRONG_NETWORK")) throw new Error((e as Error).message.slice(15));
+    // some wallets cannot report their network; signing will still check the passphrase
+  }
+  try {
+    const r = await k.getAddress();
+    if (r?.address && r.address !== address) {
+      address = r.address;
+      localStorage.setItem(SAVE, address);
+      emit();
+    }
+  } catch {
+    throw new Error("Your wallet is not connected to this site any more. Click Connect wallet, approve WhiteDon, then try again.");
+  }
+  return k;
+}
+
+/** Signs with the visitor's wallet and submits. */
+export async function signAndSend(unsignedXdr: string) {
+  const k = await preflight();
+  const { signedTxXdr } = await k.signTransaction(unsignedXdr, { networkPassphrase: PASSPHRASE, address: address! });
   return submitSigned(signedTxXdr);
 }
 
 /** Signs only (the caller submits, e.g. through Trustless Work's send endpoint). */
 export async function signOnly(unsignedXdr: string) {
-  if (!address) throw new Error("Connect your wallet first.");
-  const k = await getKit();
-  const { signedTxXdr } = await k.signTransaction(unsignedXdr, { networkPassphrase: PASSPHRASE, address });
+  const k = await preflight();
+  const { signedTxXdr } = await k.signTransaction(unsignedXdr, { networkPassphrase: PASSPHRASE, address: address! });
   return signedTxXdr;
 }
 
@@ -69,15 +92,14 @@ export async function invoke(contractId: string, method: string, args: xdrArgs) 
 
 /** One signature: trustlines for the demo assets (mock gold + test dollars). */
 export async function addDemoTrustlines() {
-  if (!address) throw new Error("Connect your wallet first.");
-  const acct = await new Horizon.Server(HORIZON).loadAccount(address);
+  const k = await preflight();
+  const acct = await new Horizon.Server(HORIZON).loadAccount(address!);
   const tx = new TransactionBuilder(acct, { fee: "10000", networkPassphrase: PASSPHRASE })
     .addOperation(Operation.changeTrust({ asset: new Asset("TXAU", TXAU.issuer) }))
     .addOperation(Operation.changeTrust({ asset: new Asset(USDC.code, USDC.issuer) }))
     .setTimeout(120)
     .build();
-  const k = await getKit();
-  const { signedTxXdr } = await k.signTransaction(tx.toXDR(), { networkPassphrase: PASSPHRASE, address });
+  const { signedTxXdr } = await k.signTransaction(tx.toXDR(), { networkPassphrase: PASSPHRASE, address: address! });
   const res = await new Horizon.Server(HORIZON).submitTransaction(TransactionBuilder.fromXDR(signedTxXdr, PASSPHRASE));
   return { hash: res.hash };
 }
