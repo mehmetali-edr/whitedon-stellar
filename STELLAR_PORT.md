@@ -214,3 +214,16 @@ Rule from Mali: everything the original had is here too, except what was removed
 | Demo mode `/demo` | not restored (Mali's call) | `/try` is the guided path |
 
 New here and not in the original: org verification (`/verify`, `/org`), `/track/<tx>`, SEP-7 phone giving, evidence withdrawal, `/try`.
+
+- **Dec 17, later.**
+  - **Zakat menu.** Mali's call: two items. "Zakat" is the scene, the calculator and the eligible
+    campaigns; "Zakat wallet" is `/zakat/wallet`, with My assets inside it. Old links redirect.
+  - **Real document hash.**
+    - The browser computes the SHA-256 of the exact file, and the server refuses a mismatch.
+    - Before signing, the browser checks that the memo carries that same hash.
+    - A public "Verify a file" box on `/track` and `/review` checks a file against the memo on
+      Stellar.
+  - **Delivery photo after payment.** The charity can add a signed photo once a milestone is paid;
+    it appears after the payment on `/track`. `scripts/proof-e2e.mts` passes 6/6 on live.
+  - **README.** New sections: "What is in the app", "How Trustless Work and Reflector are used";
+    new screenshots.

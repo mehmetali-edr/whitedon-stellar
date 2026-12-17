@@ -22,17 +22,60 @@ earlier Solana version from before the hackathon. Everything after it was writte
 hackathon (see [STELLAR_PORT.md](STELLAR_PORT.md)).
 
 **Live demo:** https://whitedon.tech (testnet; mirror: https://whitedon-stellar.vercel.app). Recording guide, video script and
-Freighter setup: [docs/DEMO.md](docs/DEMO.md).
+Freighter setup: [docs/DEMO.md](docs/DEMO.md). Pitch screenshots: [docs/pitch](docs/pitch).
 
-| Zakat wallet | Campaign escrow | Invoice review |
+| Zakat | Zakat calculator · My assets | Zakat wallet |
 | --- | --- | --- |
-| ![Zakat](docs/screenshots/zakat.png) | ![Campaign](docs/screenshots/campaign.png) | ![Review](docs/screenshots/review.png) |
+| ![Zakat](docs/screenshots/zakat.png) | ![Zakat calculator](docs/screenshots/zakat-calculator.png) | ![Zakat wallet](docs/screenshots/zakat-wallet.png) |
+| **Campaign escrow** | **Donation assistant** | **Invoice review** |
+| ![Campaign](docs/screenshots/campaign.png) | ![Assistant](docs/screenshots/assistant.png) | ![Review](docs/screenshots/review.png) |
+| **Donor badges** | **Campaign agent** | **Verify a file** |
+| ![Badges](docs/screenshots/badges.png) | ![Campaign agent](docs/screenshots/start.png) | ![Verify a file](docs/screenshots/verify-file.png) |
 | **Approvals** | **Open ledger** | **Give goods** |
 | ![Approvals](docs/screenshots/signers.png) | ![Ledger](docs/screenshots/ledger.png) | ![Goods](docs/screenshots/goods.png) |
 | **Track a donation** | **Charity panel** | **Unverified charity: donations closed** |
 | ![Track](docs/screenshots/track.png) | ![Charity panel](docs/screenshots/org.png) | ![Unverified](docs/screenshots/unverified.png) |
 | **Impact, every number with its proof** | **Give from a phone (SEP-7)** | **PDF receipt** |
 | ![Impact](docs/screenshots/impact.png) | ![Give from a phone](docs/screenshots/give.png) | [sample-receipt.pdf](docs/sample-receipt.pdf) |
+
+## What is in the app
+
+The menu, from top to bottom:
+
+- **Zakat (`/zakat`).** The sunset and mosque scene, a **zakat calculator** that needs no wallet, and
+  the campaigns zakat can go to.
+  - Gold and silver are entered in grams. Cash, investments, business stock and money owed are
+    entered in dollars, and debts due now are subtracted.
+  - The gold price is live from Reflector. Silver is typed in, because the testnet oracle has no
+    silver feed.
+  - The user picks the gold (85 g) or the silver (595 g) nisab. The calculator then shows the
+    2.5% due and a line-by-line breakdown.
+  - The list is kept only in the browser, as **My assets**. "Pay with the zakat wallet" carries
+    the totals over.
+- **Zakat wallet (`/zakat/wallet`).** Connect a wallet, compare nisab with the Reflector gold price,
+  pick a madhhab, run the hawl ring, confirm niyyah, then pay with one signature. On-chain
+  receipts follow. **My assets** shows the saved list here, with "Use my assets".
+- **Campaigns.** Each campaign page shows its escrow, its milestones, its evidence and the
+  donate box. A new wallet gets "Get test USDC" right on the card: one signature for the
+  trustline, then the faucet.
+- **Donation assistant** (home, campaign and zakat pages). It turns "I want to give $100 where it is
+  needed most" into a split across campaigns, and it answers short questions.
+  - In zakat mode it picks only zakat-eligible campaigns and sends the user to the zakat wallet.
+  - Each gift is still signed in the donor's own wallet.
+  - With `GEMINI_API_KEY` set, Gemini writes the split. Without it, fixed rules do, and the label
+    says "Answered by fixed rules (AI is off)".
+- **My badges (`/badges`).** Badges are worked out from the wallet's own gifts on Stellar, so
+  there is no token to buy, sell or move. There is one badge per cause, plus Zakat and Goods
+  badges, at Bronze, Silver or Gold level.
+- **Start a campaign (`/start`).** The campaign agent turns one sentence into a priced draft:
+  title, category, goal, location and budget lines.
+  - Only a verified charity's own wallet can sign the proposal onto Stellar (memo = SHA-256 of
+    the proposal). If the draft changes after signing, the proposal is refused.
+  - The review desk then deploys the escrow. WhiteDon holds no key that could open a campaign by
+    itself.
+- **Verify a file** (on `/track` and `/review`). Anyone can drop an invoice or a delivery photo.
+  Its SHA-256 is computed in the browser, without uploading the file, then compared with the
+  memo of the charity-signed Stellar transaction. Change one byte and there is no match.
 
 ## How the money moves
 
@@ -78,6 +121,13 @@ auditor holds no escrow role: it can flag, never move or stop money.
 8. **The auditor flags an invoice.** The organisation uploads the invoice PDF and a delivery
    photo. Then it signs, in its own wallet, a Stellar transaction whose memo is the file's
    SHA-256. Until that signature exists, the upload stays hidden.
+   - **The hash is the file's own hash.** The browser computes the SHA-256 of the exact bytes.
+     The server recomputes it and refuses a mismatch. Before the wallet opens, the browser checks
+     that the transaction memo it is about to sign carries the same hash.
+   - The same hash goes into the Trustless Work milestone evidence when the delivery is marked
+     done.
+   - After a milestone is paid, the charity can add **a photo of the goods reaching people**,
+     signed the same way. It shows on the campaign and on `/track`.
    - Fixed rules check the price, supplier, tax number, milestone amount, receiver, reused
      invoice numbers, **invoice splitting** (several invoices from one supplier within 14 days,
      each under the $5,000 review limit but together above it), **duplicate billing** (same
@@ -194,11 +244,48 @@ it mints mock gold and buys testnet USDC on the testnet DEX. Evidence anchors an
 are signed by the charity's own wallet. The server builds those transactions and checks the
 signer and the memo hash before submitting them (`app/lib/proof.ts`).
 
+## How Trustless Work and Reflector are used
+
+**Trustless Work: one multi-release escrow per campaign** (`app/lib/tw.ts`, testnet REST API v1)
+
+- **Deploy.** Each campaign has one escrow, and each milestone is one supplier delivery with its
+  own amount and receiver. The token is Circle testnet USDC.
+- **Roles.**
+  - The charity is the *service provider*.
+  - Two different people hold *approver* and *release signer*, so no money leaves without two
+    signatures.
+  - An independent *dispute resolver* settles disputes.
+  - WhiteDon is the *platform*, with a 0% fee.
+- **Fund.** Every gift is a `fund-escrow` transaction signed in the donor's wallet. Zakat
+  arrives the same way, split by the zakat contract in one transaction.
+- **Milestone flow.**
+  1. *Change milestone status* (the charity, with the evidence string: file hashes, IPFS CID and
+     Stellar anchor).
+  2. *Approve* (approver).
+  3. *Release funds* (release signer). Each milestone pays out on its own: that is the
+     multi-release part.
+- **Dispute.** The approver can *dispute* a milestone, which locks it. The resolver then
+  *resolves* it with a distribution: pay the supplier, or refund the donors pro rata.
+- **Close.** Whatever is left goes back to the donors through the resolver.
+- **Signing.** The server only asks the API for unsigned XDR. Each role signs in its own wallet,
+  and the server forwards the signed transaction. Balances, milestone flags and roles are read
+  back from the escrow itself.
+
+**Reflector: the gold price behind the nisab** (`app/lib/stellarServer.ts`)
+
+- The app reads `lastprice(XAU)` from Reflector's testnet FX oracle
+  `CCSSOHTB…NV4W` and converts USD per troy ounce to USD per gram (÷ 31.1035).
+- Nisab = 85 g × that price. The zakat wallet compares it with the wallet's TXAU, its USDC and
+  declared assets, minus debts. The calculator on `/zakat` uses the same price.
+- The price is cached for 60 seconds, and the source is printed next to it.
+- If the oracle can't be read, a fixed demo price is used and labelled as one.
+- The testnet oracle has no silver (XAG) feed, so the silver price is typed in by the user.
+
 ## Stellar tools used
 
 | Tool | Where |
 | --- | --- |
-| **Soroban** (soroban-sdk 30) | `contracts/zakat`: a hawl per user, madhhab rules, `zakat_due`, one-signature `pay_zakat` with splits, receipts and events. 6 unit tests. |
+| **Soroban** (soroban-sdk 30) | `contracts/zakat`: a hawl per user, madhhab rules, `zakat_due`, one-signature `pay_zakat` with splits, receipts and events. 11 unit tests. |
 | **Trustless Work** (testnet REST API v1) | `app/lib/tw.ts`: one multi-release escrow per campaign. Actions: fund, change milestone status (with evidence), approve, release, dispute, resolve, withdraw what is left. |
 | **Reflector** oracle | `app/lib/stellarServer.ts`: XAU price from the testnet FX oracle, cached for 60 s, with a labelled fallback. |
 | **SEP-7** (`web+stellar:tx` + callback) | `app/lib/sep7.ts`: a donation from a phone wallet, signed in the wallet. The callback accepts only the transaction that was built. |
@@ -263,6 +350,9 @@ npm run dev                    # http://localhost:3500
   - `npx tsx scripts/inkind-e2e.mts`: over-pledge refused → pledge → ship → charity-signed receipt with surplus → surplus moved on (signed) → wrong signer refused.
   - `npx tsx scripts/sep7-e2e.mts`: acts as a phone wallet. It creates a SEP-7 request, parses the URI, checks that a forged transaction is refused, signs, posts to the callback, and tracks the result.
   - `npx tsx scripts/withdraw-e2e.mts`: tests the charity withdrawing a wrong invoice. A donor can't withdraw it, it can't be withdrawn twice, and it can't be withdrawn once the milestone is approved.
+  - `npx tsx scripts/proof-e2e.mts 2`: a wrong browser hash is refused; a delivery photo on a paid milestone is hashed, signed by the charity and anchored; the public verifier matches the exact file and rejects it after one changed byte.
+  - `npx tsx scripts/newwallet-e2e.mts`: a brand-new wallet is refused for lack of a trustline, adds it, gets test USDC and donates $5.
+  - `npx tsx scripts/agent-e2e.mts`: the campaign agent drafts from one sentence; an unverified wallet and a changed draft are refused; a verified charity signs and the proposal is listed.
   - `npx tsx scripts/verify-orgs.mts`: seeds the verified organizations (both signatures on testnet).
   - `npx tsx scripts/tw-setup.mts`: deploys the campaign escrows.
   - `npx tsx scripts/topup-xlm.mts donor`: tops up a demo account with testnet XLM.
@@ -287,7 +377,7 @@ npm run dev                    # http://localhost:3500
   recorded by the app.
 - **Verification is a demo of the process.** The desk is one testnet wallet, and the licence
   numbers are made up. A real desk would check the licence with the issuing registry.
-- **Abuse limits.** There is a per-IP rate limit (faucet: 3 per 10 minutes). It is held in
+- **Abuse limits.** There is a per-IP rate limit (faucet: 6 per 10 minutes). It is held in
   memory per server instance, so it is best-effort, not a security boundary.
 - **Auditor.** The rules always run. The AI reader runs only when `GEMINI_API_KEY` is set and the
   free tier answers; then it can add flags and explanations, but it can be wrong and it only
