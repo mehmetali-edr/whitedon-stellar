@@ -193,7 +193,7 @@ export default function ZakatWallet() {
               <>
                 <div className="row between wrap">
                   <a className="x mono" href={expert("account", address)} target="_blank" rel="noreferrer">{address.slice(0, 6)}…{address.slice(-6)}</a>
-                  <button className="chip" onClick={disconnect}>Disconnect</button>
+                  <span className="row" style={{ gap: 6 }}><button className="chip" onClick={() => connect().catch(() => {})}>Switch</button><button className="chip" onClick={disconnect}>Disconnect</button></span>
                 </div>
                 <div className="cards" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
                   <div className="card pad stat" style={{ boxShadow: "none" }}><b>{goldG.toLocaleString("en-US")} g</b><span>mock gold (TXAU) · {$(goldG * gram)}</span></div>

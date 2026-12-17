@@ -11,6 +11,7 @@ import { refreshCampaigns, twAct, useCampaigns, type CampaignStellar, type Campa
 import { signOnly, useStellarWallet } from "@/lib/useStellarWallet";
 import type { Evidence } from "@/lib/evidence";
 import { AuditBody, AuditMode } from "./AuditView";
+import { WalletBar } from "./HeaderWallet";
 import { TransactionBuilder } from "@stellar/stellar-sdk";
 import { PASSPHRASE } from "@/lib/stellar";
 import { sha256File } from "./VerifyFile";
@@ -82,6 +83,7 @@ export function WalletLine() {
     <div className="row wrap" style={{ gap: 8 }}>
       <a className="chip mono" href={expert("account", address)} target="_blank" rel="noreferrer">{short(address)}</a>
       {roles.map((r) => <span key={r} className="chip brand">{ROLE_LABEL[r]}</span>)}
+      <button className="chip" onClick={() => connect().catch(() => {})}>Switch</button>
       <button className="chip" onClick={disconnect}>Disconnect</button>
     </div>
   );
@@ -144,9 +146,10 @@ export function DonateBox({ c, title, verified = true }: { c: CampaignStellar; t
       {!verified ? (
         <div className="verdict hold" style={{ fontSize: 13.5 }}>This organization is not verified yet. Donations open once WhiteDon's verification desk has checked its licence and signed the approval on Stellar.</div>
       ) : !address ? (
-        <button className="btn" onClick={() => connect().catch(() => {})}>Connect wallet and donate</button>
+        <WalletBar label="Connect wallet to donate" />
       ) : needsFunds ? (
         <>
+          <WalletBar />
           <div className="verdict wait" style={{ fontSize: 13.5 }}>
             {!ready!.exists ? "This wallet is not on Stellar testnet yet." : ready!.usdc === null ? "Your wallet cannot hold test USDC yet." : `This wallet has ${$(ready!.usdc ?? 0)} test USDC.`} One click gets you a free demo balance (400 test USDC); your wallet asks for one signature to accept USDC.
           </div>
@@ -155,10 +158,13 @@ export function DonateBox({ c, title, verified = true }: { c: CampaignStellar; t
           </button>
         </>
       ) : (
+        <>
+        <WalletBar />
         <button className="btn" disabled={disabled || !!busy}
           onClick={() => run("fund", () => twAct({ action: "fund", contractId: c.contractId!, signer: address, amount }), `Thank you! ${$(amount)} went straight into the "${title}" escrow. Nobody can spend it before a delivery is approved.`)}>
           {busy ? "Waiting for your wallet signature…" : `Donate ${$(amount)} (one signature)`}
         </button>
+        </>
       )}
       <MsgBox msg={msg} />
       <div className="note">🔒 Your gift waits in escrow. For each delivery the charity uploads the invoice and a delivery photo, the approver and a separate release signer sign with their own wallets, and only then is the supplier paid. Platform fee 0%. Testnet: no real money.</div>

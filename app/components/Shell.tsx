@@ -9,6 +9,7 @@ import {
 } from "./Icons";
 import DonationAssistant from "./DonationAssistant";
 import { StampHost } from "./Stamp";
+import HeaderWallet from "./HeaderWallet";
 
 // `tab` = short label for the mobile tab bar (5 slots).
 const NAV = [
@@ -78,6 +79,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           </label>
           <div className="top-actions">
             <Link href="/impact" className="chip brand" title="Your gifts and receipts">My donations</Link>
+            <HeaderWallet />
             <button className="icon-btn" onClick={toggle} aria-label="Toggle theme">
               {theme === "light" ? <IconMoon /> : <IconSun />}
             </button>

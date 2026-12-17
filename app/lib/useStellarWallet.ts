@@ -118,6 +118,35 @@ function subscribe(f: () => void) {
   return () => subs.delete(f);
 }
 
+/** The wallet's network passphrase, or null if the wallet can't tell (no popup). */
+export async function walletNetwork(): Promise<string | null> {
+  if (!address) return null;
+  try {
+    const n = await (await getKit()).getNetwork();
+    return n?.networkPassphrase ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** If the visitor switched account inside Freighter, follow it (silent: never opens a popup). */
+export async function syncWalletAccount() {
+  if (!address) return;
+  try {
+    const k = await getKit();
+    if (k.selectedModule?.productId !== "freighter") return;
+    const f = await import("@stellar/freighter-api");
+    const allowed = await f.isAllowed();
+    if (!allowed?.isAllowed) return;
+    const r = await f.getAddress();
+    if (r?.address && r.address !== address) {
+      address = r.address;
+      localStorage.setItem(SAVE, address);
+      emit();
+    }
+  } catch {}
+}
+
 /** The connected address outside React (falls back to the saved one before the first render). */
 export const getAddress = () => address ?? (typeof localStorage !== "undefined" ? localStorage.getItem(SAVE) : null);
 
