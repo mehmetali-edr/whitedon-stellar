@@ -33,6 +33,14 @@ export default function ZakatWallet() {
   const [custom, setCustom] = useState<Record<number, number> | null>(null);
   const [sadaqah, setSadaqah] = useState<{ id: number; amount: number }>({ id: 3, amount: 0 });
 
+  // totals handed over from the zakat calculator (/zakat/calculator)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const o = Number(q.get("outside")), d = Number(q.get("debts"));
+    if (o > 0) setOutside(o);
+    if (d > 0) setDebts(d);
+  }, []);
+
   const load = useCallback(async () => {
     const r = await fetch("/api/stellar/wallet?address=" + (address ?? ""), { cache: "no-store" });
     const j = await r.json();

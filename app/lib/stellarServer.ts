@@ -29,6 +29,23 @@ export async function invokeAs(name: string, contractId: string, method: string,
 // ---------------------------------------------------------------- gold price (Reflector)
 let priceCache: { at: number; v: GoldPrice } | null = null;
 export type GoldPrice = { usdPerGram: number; usdPerOz: number; at: number; source: "reflector" | "fallback" };
+/** Silver per gram from the same Reflector FX oracle (XAG); a labelled fallback if it cannot be read. */
+let silverCache: { at: number; v: GoldPrice } | null = null;
+export async function silverPrice(): Promise<GoldPrice> {
+  if (silverCache && Date.now() - silverCache.at < 60_000) return silverCache.v;
+  let v: GoldPrice;
+  try {
+    const r = await readContract<{ price: bigint; timestamp: bigint } | null>(SCFG.reflector.fxOracle, "lastprice", [a.otherAsset("XAG")]);
+    if (!r) throw new Error("no price");
+    const oz = Number(r.price) / 10 ** SCFG.reflector.decimals;
+    v = { usdPerOz: oz, usdPerGram: oz / GRAMS_PER_OZ, at: Number(r.timestamp), source: "reflector" };
+  } catch {
+    v = { usdPerOz: 45, usdPerGram: 45 / GRAMS_PER_OZ, at: Math.floor(Date.now() / 1000), source: "fallback" };
+  }
+  silverCache = { at: Date.now(), v };
+  return v;
+}
+
 export async function goldPrice(): Promise<GoldPrice> {
   if (priceCache && Date.now() - priceCache.at < 60_000) return priceCache.v;
   let v: GoldPrice;

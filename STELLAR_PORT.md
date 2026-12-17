@@ -198,6 +198,7 @@ Rule from Mali: everything the original had is here too, except what was removed
 | Donation assistant | ✓ | Home, campaign, zakat pages; Gemini or rules, labelled; donor signs each gift |
 | Zakat & faith giving `/faith` | zakat only (Mali's call, Dec 17) | The mosque and sunset scene sits on `/zakat`; `/faith` redirects there. Christianity, Judaism, Sikhism and Hinduism·Buddhism giving were removed: WhiteDon focuses on zakat |
 | Zakat wallet `/zakat` | ✓ | Nisab from Reflector price, hawl, on-chain receipt |
+| Zakat calculator (asset list: cash, gold and silver, investments, business stock, money owed, debts) | ✓ `/zakat/calculator` | No wallet needed; gold price from Reflector, silver typed in (no XAG feed on testnet); the list is kept in the browser as "My assets" and hands its totals to the zakat wallet |
 | Badges `/badges` | ✓ | Derived from the wallet's own history; no token, so not transferable; plus Zakat and Goods badges |
 | Goods giving `/esya` → `/goods`, depot `/depo` → `/depot` | ✓ | Receipts signed by the charity's wallet |
 | Impact / my gifts | ✓ | Public proof table, PDF receipts, badge strip |
