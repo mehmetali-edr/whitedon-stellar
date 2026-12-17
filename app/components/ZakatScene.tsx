@@ -25,6 +25,7 @@ export default function ZakatScene() {
         <div className="faith-text">
           <h2>Zakat <span>· 2.5%</span></h2>
           <p>2.5% of wealth held above the nisab for a lunar year, given to eligible recipients. WhiteDon enforces eligible causes on chain.</p>
+          <a className="btn" href="#wallet" style={{ marginTop: 12, display: "inline-flex", fontStyle: "normal" }}>Open the zakat wallet ↓</a>
         </div>
         <FaithEmblem k="islam" className="faith-skyline" gold={false} />
       </div>

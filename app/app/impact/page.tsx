@@ -65,7 +65,7 @@ export default function Impact() {
             {receipts.map((r) => (
               <div key={r.year} className="li"><span><b>Year {r.year}</b> · {usdFmt(r.zakat, 2)} zakat{r.sadaqah ? ` + ${usdFmt(r.sadaqah, 2)} sadaqah` : ""} · {r.splits} parts</span><span className="row" style={{ gap: 10 }}><span className="note">{new Date(r.paid_at * 1000).toLocaleDateString("en-US")}</span><button className="x linkish" onClick={() => downloadReceipt({ kind: "zakat", amount: r.zakat + r.sadaqah, donor: address, year: { year: r.year, zakat: r.zakat, sadaqah: r.sadaqah, splits: r.splits }, madhhab, contract: ZAKAT_ID, at: r.paid_at })}>Receipt (PDF)</button></span></div>
             ))}
-            {!receipts.length && <div className="note">No zakat receipts yet. <Link className="x" href="/zakat">Zakat wallet</Link></div>}
+            {!receipts.length && <div className="note">No zakat receipts yet. <Link className="x" href="/zakat#wallet">Zakat wallet</Link></div>}
             <a className="x note" href={expert("contract", ZAKAT_ID)} target="_blank" rel="noreferrer">Zakat contract ✓</a>
           </div>
         </>

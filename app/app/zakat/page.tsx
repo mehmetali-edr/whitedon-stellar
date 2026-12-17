@@ -160,6 +160,12 @@ export default function ZakatWallet() {
       </div>
       <ZakatScene />
 
+      <div id="wallet" className="section-title" style={{ marginTop: 22, scrollMarginTop: 90 }}>
+        <div>
+          <span className="eyebrow">Zakat wallet</span>
+          <h2 style={{ fontSize: 24 }}>Calculate and pay your zakat</h2>
+        </div>
+      </div>
       <div className="c-grid" style={{ marginTop: 0 }}>
         <div className="grid" style={{ gap: 16 }}>
           <section className="card pad grid" style={{ gap: 12 }}>
