@@ -7,6 +7,7 @@ import { useCampaigns } from "@/lib/useCampaigns";
 import { usdFmt } from "@/lib/activity";
 import { ago } from "@/components/Bits";
 import { AuditBody, AuditMode } from "@/components/AuditView";
+import VerifyFile from "@/components/VerifyFile";
 
 export default function Review() {
   const s = useCampaigns();
@@ -48,6 +49,7 @@ export default function Review() {
           );
         })}
       </div>
+      <div style={{ marginTop: 20 }}><VerifyFile /></div>
     </>
   );
 }

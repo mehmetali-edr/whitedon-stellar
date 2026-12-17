@@ -11,6 +11,20 @@ import { refreshCampaigns, twAct, useCampaigns, type CampaignStellar, type Campa
 import { signOnly, useStellarWallet } from "@/lib/useStellarWallet";
 import type { Evidence } from "@/lib/evidence";
 import { AuditBody, AuditMode } from "./AuditView";
+import { TransactionBuilder } from "@stellar/stellar-sdk";
+import { PASSPHRASE } from "@/lib/stellar";
+import { sha256File } from "./VerifyFile";
+
+/** The hex memo of an unsigned transaction (what the wallet is about to sign). */
+const memoHex = (x: string) => {
+  try {
+    const t = TransactionBuilder.fromXDR(x, PASSPHRASE);
+    const v = "memo" in t ? t.memo.value : null;
+    return v && typeof v !== "string" ? [...new Uint8Array(v as Uint8Array)].map((b) => b.toString(16).padStart(2, "0")).join("") : "";
+  } catch {
+    return "";
+  }
+};
 
 export const $ = (n: number, d = 0) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const short = (a: string) => a.slice(0, 4) + "…" + a.slice(-4);
@@ -205,9 +219,9 @@ function EvidenceItem({ e, canWithdraw }: { e: Evidence; canWithdraw?: boolean }
   );
 }
 
-function EvidenceForm({ c, index, onDone }: { c: CampaignStellar; index: number; onDone: () => void }) {
+function EvidenceForm({ c, index, onDone, afterPayment = false }: { c: CampaignStellar; index: number; onDone: () => void; afterPayment?: boolean }) {
   const plan = c.plan[index];
-  const [kind, setKind] = useState<"invoice" | "delivery">("invoice");
+  const [kind, setKind] = useState<"invoice" | "delivery">(afterPayment ? "delivery" : "invoice");
   const [file, setFile] = useState<File | null>(null);
   const [f, setF] = useState({ qty: 1, item: "", unit: plan.amount, supplier: plan.supplier, vkn: plan.supplier >= 0 ? SUPPLIERS[plan.supplier].vkn : "", invoiceNo: "", date: new Date().toISOString().slice(0, 10) });
   const { busy, msg, run } = useAction();
@@ -216,7 +230,10 @@ function EvidenceForm({ c, index, onDone }: { c: CampaignStellar; index: number;
     run("up", async () => {
       if (!file) throw new Error("Choose a file.");
       if (!address) throw new Error("Connect the charity's wallet first.");
+      // hash the exact bytes here, in the browser, so the server cannot swap the file unseen
+      const local = await sha256File(file);
       const fd = new FormData();
+      fd.append("sha256", local);
       fd.append("signer", address);
       fd.append("file", file);
       fd.append("campaign", String(c.id));
@@ -225,6 +242,8 @@ function EvidenceForm({ c, index, onDone }: { c: CampaignStellar; index: number;
       if (kind === "invoice") Object.entries(f).forEach(([k, v]) => fd.append(k, String(v)));
       const r = await fetch("/api/evidence", { method: "POST", body: fd }).then((x) => x.json());
       if (r.error) throw new Error(r.error);
+      // Before signing: the record and the transaction memo must carry the hash computed in this browser.
+      if (r.evidence.sha256 !== local || memoHex(r.xdr) !== local) throw new Error("The hash to sign does not match your file. Nothing was signed.");
       // The charity signs the anchor in its own wallet: a tx whose memo is the file's sha256.
       const signedXdr = await signOnly(r.xdr);
       const a = await fetch("/api/evidence/anchor", { method: "POST", body: JSON.stringify({ id: r.evidence.id, signedXdr, ticket: r.ticket }) }).then((x) => x.json());
@@ -235,10 +254,14 @@ function EvidenceForm({ c, index, onDone }: { c: CampaignStellar; index: number;
     }, "Uploaded. You signed the file's hash onto Stellar" + (kind === "invoice" ? " and the auditor checked the invoice (the AI reader can take a few seconds)." : "."));
   return (
     <div className="grid card pad" style={{ gap: 8, boxShadow: "none", background: "var(--surface-2)" }}>
-      <div className="filter">
-        <button className={kind === "invoice" ? "on" : ""} onClick={() => setKind("invoice")}>Invoice (PDF)</button>
-        <button className={kind === "delivery" ? "on" : ""} onClick={() => setKind("delivery")}>Delivery photo</button>
-      </div>
+      {afterPayment ? (
+        <div className="note">Paid. Add a photo of the goods reaching the people they were bought for; its hash is signed onto Stellar by your wallet.</div>
+      ) : (
+        <div className="filter">
+          <button className={kind === "invoice" ? "on" : ""} onClick={() => setKind("invoice")}>Invoice (PDF)</button>
+          <button className={kind === "delivery" ? "on" : ""} onClick={() => setKind("delivery")}>Delivery photo</button>
+        </div>
+      )}
       <input type="file" accept={kind === "invoice" ? "application/pdf" : "image/*"} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       {kind === "invoice" && (
         <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8 }}>
@@ -301,8 +324,8 @@ export function Milestones({ c }: { c: CampaignStellar }) {
 
             {address && (
               <div className="row wrap" style={{ gap: 8 }}>
-                {roles.includes("serviceProvider") && !m?.released && (
-                  <button className="btn ghost sm" onClick={() => setOpen(open === i ? null : i)}>Upload invoice / photo</button>
+                {roles.includes("serviceProvider") && (
+                  <button className="btn ghost sm" onClick={() => setOpen(open === i ? null : i)}>{m?.released ? "Add a delivery photo" : "Upload invoice / photo"}</button>
                 )}
                 {can("serviceProvider") && !delivered && !m?.released && (
                   <button className="btn sm" disabled={!!busy || !hasInvoice || !hasPhoto}
@@ -331,7 +354,7 @@ export function Milestones({ c }: { c: CampaignStellar }) {
                 )}
               </div>
             )}
-            {open === i && <EvidenceForm c={c} index={i} onDone={() => setOpen(null)} />}
+            {open === i && <EvidenceForm c={c} index={i} afterPayment={!!m?.released} onDone={() => setOpen(null)} />}
           </div>
         );
       })}

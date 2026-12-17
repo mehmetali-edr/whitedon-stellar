@@ -74,12 +74,17 @@ export async function track(tx: string): Promise<Track | null> {
           detail: `sha256 ${inv.sha256.slice(0, 16)}… · auditor risk ${inv.audit?.score ?? "–"}/100${bad.length ? ` · flagged: ${bad.map((x) => x.label.toLowerCase()).join(", ")}` : " · no issues"}`,
         });
       }
-      if (photo) steps.push({ kind: "photo", title: `${n}: delivery photo`, detail: `sha256 ${photo.sha256.slice(0, 16)}…`, tx: photo.anchorTx ?? undefined, at: photo.at, tone: "ok" });
+      const photos = ev.filter((e) => e.kind === "delivery");
+      const paidAt = rel?.at ?? (m.released ? Infinity : undefined);
+      const before = photos.filter((p) => paidAt === undefined || p.at < paidAt);
+      const after = photos.filter((p) => !before.includes(p));
+      for (const p of before) steps.push({ kind: "photo", title: `${n}: delivery photo`, detail: `sha256 ${p.sha256.slice(0, 16)}…`, tx: p.anchorTx ?? undefined, at: p.at, tone: "ok" });
       if (del) steps.push({ kind: "delivered", title: `${n}: marked delivered`, who: roleName(del.actor), tx: del.tx, at: del.at });
       if (dis || m.disputed) steps.push({ kind: "disputed", title: `${n}: disputed`, detail: dis?.reason || m.disputeReason, who: dis ? roleName(dis.actor) : undefined, tx: dis?.tx, at: dis?.at, tone: "bad" });
       if (res || m.resolved) steps.push({ kind: "resolved", title: `${n}: settled by the independent resolver`, detail: res?.reason, who: res ? roleName(res.actor) : undefined, tx: res?.tx, at: res?.at, tone: "warn" });
       if (apr || m.approved) steps.push({ kind: "approved", title: `${n}: approved (1st signature)`, who: apr ? roleName(apr.actor) : undefined, tx: apr?.tx, at: apr?.at, tone: "ok" });
       if (rel || m.released) steps.push({ kind: "released", title: `${n}: $${m.amount.toLocaleString("en-US")} paid to ${supplierName(m.receiver)} (2nd signature)`, who: rel ? roleName(rel.actor) : undefined, tx: rel?.tx, at: rel?.at, tone: "ok" });
+      for (const p of after) steps.push({ kind: "photo", title: `${n}: photo of the goods delivered, after payment`, detail: `sha256 ${p.sha256.slice(0, 16)}… · signed by the charity`, tx: p.anchorTx ?? undefined, at: p.at, tone: "ok" });
     });
     const closed = clog.filter((l) => l.action === "withdraw").at(-1);
     if (closed) steps.push({ kind: "closed", title: "Campaign closed; what was left went back to the donors", who: roleName(closed.actor), tx: closed.tx, at: closed.at });

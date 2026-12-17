@@ -1,6 +1,7 @@
 // Step 1 of an evidence upload: the charity sends an invoice PDF or a delivery photo for a milestone.
 // It is hashed and audited, then stays pending until the charity signs its anchor (/api/evidence/anchor).
 import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { addEvidence, listEvidence, type InvoiceLine } from "@/lib/evidence";
 import { PLANS } from "@/lib/milestones";
 import { limited } from "@/lib/ratelimit";
@@ -40,7 +41,11 @@ export async function POST(req: Request) {
       };
       if (!line.qty || !line.unit || !line.item) return NextResponse.json({ error: "Quantity, item and unit price are required" }, { status: 400 });
     }
-    const r = await addEvidence({ signer, campaign, milestone, kind, name: file.name, mime: file.type, bytes: Buffer.from(await file.arrayBuffer()), line });
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const claimed = String(fd.get("sha256") ?? "");
+    if (claimed && claimed !== createHash("sha256").update(bytes).digest("hex"))
+      return NextResponse.json({ error: "The file changed on the way: the hash from your browser does not match what arrived. Nothing was recorded." }, { status: 400 });
+    const r = await addEvidence({ signer, campaign, milestone, kind, name: file.name, mime: file.type, bytes, line });
     return NextResponse.json(r);
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 400 });
