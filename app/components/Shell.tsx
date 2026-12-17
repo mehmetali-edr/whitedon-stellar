@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Aurora, Manifesto } from "./Motion";
 import {
   IconMoonStar, IconHeart, IconHome, IconLedger, IconMoon, IconSearch, IconShield, IconSun, LogoMark,
-  IconWallet, IconPen, IconPlay, IconMedal,
+  IconWallet, IconPen, IconPlay, IconMedal, IconSpark,
 } from "./Icons";
 import DonationAssistant from "./DonationAssistant";
 import { StampHost } from "./Stamp";
@@ -22,6 +22,7 @@ const NAV = [
   { group: "Trust", href: "/ledger", label: "Open ledger", icon: IconLedger, tab: "Ledger" },
   { group: "Trust", href: "/review", label: "Invoice review", icon: IconShield },
   { group: "Trust", href: "/signers", label: "Approvals", icon: IconPen, tab: "Approve" },
+  { group: "Charities", href: "/start", label: "Start a campaign", icon: IconSpark },
   { group: "Charities", href: "/org", label: "Charity panel", icon: IconLedger },
   { group: "Charities", href: "/verify", label: "Verify charities", icon: IconShield },
 ];

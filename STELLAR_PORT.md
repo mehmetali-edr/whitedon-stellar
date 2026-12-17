@@ -172,3 +172,42 @@ admin, donor, signer1, signer2, auditor, resolver, org. Public addresses: `app/l
     without a wallet.
   - **Lighthouse.** Accessibility went from 91–96 to 100 on the key pages, with smaller lazy
     photos.
+- **Dec 17.**
+  - **Assistant and badges are back.** The donation assistant and donor badges were lost in the
+    Solana cleanup; both are now ported to Stellar.
+  - **New wallets can donate.** A new wallet gets "Get test USDC" right on the donate card (one
+    signature for the trustline). Raw API errors are now plain sentences. The donate column fits on
+    short screens. `scripts/newwallet-e2e.mts` passes 6/6, locally and on live.
+  - **Upstash.** Upstash is on: uploads now survive across server instances (checked on live).
+  - **Visuals.** The original's visuals are restored as they were: faith page with the
+    mosque/church/temple scenes on a sunset, signer role artwork, the decision stamp, the wallet card.
+  - **Campaign agent `/start`.** It is back. A verified organization signs the proposal in its own
+    wallet (`scripts/agent-e2e.mts` 6/6).
+
+## Parity with the original WhiteDon (baseline commit 51ef253)
+
+Rule from Mali: everything the original had is here too, except what was removed on purpose.
+
+| Original | Here | Notes |
+|---|---|---|
+| Home (hero, live ticker, activity, cards) | ✓ | Activity, totals and gifts are read from Stellar itself |
+| Wallet card "your gifts" | ✓ | Read from the connected wallet's Stellar history |
+| Campaign page + donate | ✓ | Trustless Work escrow per campaign; "Get test USDC" for new wallets |
+| Donation assistant | ✓ | Home, campaign, zakat pages; Gemini or rules, labelled; donor signs each gift |
+| Zakat & faith giving `/faith` | ✓ | Islam opens the zakat wallet (Soroban contract, madhhab, niyyah); other traditions give into escrows |
+| Zakat wallet `/zakat` | ✓ | Nisab from Reflector price, hawl, on-chain receipt |
+| Badges `/badges` | ✓ | Derived from the wallet's own history; no token, so not transferable; plus Zakat and Goods badges |
+| Goods giving `/esya` → `/goods`, depot `/depo` → `/depot` | ✓ | Receipts signed by the charity's wallet |
+| Impact / my gifts | ✓ | Public proof table, PDF receipts, badge strip |
+| Open ledger | ✓ | |
+| Invoice review + AI auditor (AuditReport) | ✓ | AuditView: rules always, Gemini PDF reader when the key is set, labelled |
+| Approvals `/signers` with role artwork and stamp | ✓ | Approver, separate release signer, resolver, each in their own wallet |
+| Campaign agent `/start` | ✓ | Verified org signs the proposal; the review desk deploys the escrow |
+| FaithIcons, SignerIcons, Stamp, BadgeIcons, SunsetScene | ✓ | Copied unchanged; only labels translated |
+| Server-held signer keys (`/api/sign`) | removed on purpose | Every role signs in its own wallet |
+| Solana / Anchor / Devnet code and text | removed on purpose | Stellar + Soroban + Trustless Work |
+| TR/EN language toggle | removed on purpose | English only |
+| "Reads the news" AI claim | removed on purpose | Not true of this build |
+| Demo mode `/demo` | not restored (Mali's call) | `/try` is the guided path |
+
+New here and not in the original: org verification (`/verify`, `/org`), `/track/<tx>`, SEP-7 phone giving, evidence withdrawal, `/try`.

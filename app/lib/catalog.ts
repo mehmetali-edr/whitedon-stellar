@@ -112,6 +112,15 @@ export const CAMPAIGNS: CampaignMeta[] = [
   },
 ];
 
+export const CATEGORY_PHOTO = [
+  u("photo-1724349620843-99aba60eab8d"),
+  u("photo-1481627834876-b7833e8f5570"),
+  u("photo-1688236032467-ce8c1f6c28d6"),
+  u("photo-1542715234-bd0adb4249b7"),
+  u("photo-1590682680695-43b964a3ae17"),
+  u("photo-1639765766830-d829d2fe4219"),
+];
+
 export const metaById = (id: number) => CAMPAIGNS.find((c) => c.id === id);
 export const metaBySlug = (slug: string) => CAMPAIGNS.find((c) => c.slug === slug);
 
