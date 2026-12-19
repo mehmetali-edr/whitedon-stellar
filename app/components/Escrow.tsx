@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 // Trustless Work escrow UI for one campaign: funding, milestones with evidence and the
 // auditor's flags, and role buttons. Every action is signed in the user's own wallet.
 import { showStamp } from "./Stamp";
@@ -9,6 +10,7 @@ import { SUPPLIERS } from "@/lib/suppliers";
 import { ROLE_LABEL, STATUS } from "@/lib/milestones";
 import { refreshCampaigns, twAct, useCampaigns, type CampaignStellar, type CampaignsState } from "@/lib/useCampaigns";
 import { signOnly, useStellarWallet } from "@/lib/useStellarWallet";
+import { useOrders } from "@/lib/useOrders";
 import type { Evidence } from "@/lib/evidence";
 import { AuditBody, AuditMode } from "./AuditView";
 import { WalletBar } from "./HeaderWallet";
@@ -229,8 +231,13 @@ function EvidenceForm({ c, index, onDone, afterPayment = false }: { c: CampaignS
   const plan = c.plan[index];
   const [kind, setKind] = useState<"invoice" | "delivery">(afterPayment ? "delivery" : "invoice");
   const [file, setFile] = useState<File | null>(null);
-  const [f, setF] = useState({ qty: 1, item: "", unit: plan.amount, supplier: plan.supplier, vkn: plan.supplier >= 0 ? SUPPLIERS[plan.supplier].vkn : "", invoiceNo: "", date: new Date().toISOString().slice(0, 10) });
+  const [f, setF] = useState({ qty: 1, item: "", unit: plan.amount, supplier: plan.supplier, vkn: plan.supplier >= 0 ? SUPPLIERS[plan.supplier].vkn : "", invoiceNo: "", date: new Date().toISOString().slice(0, 10), order: "" });
   const { busy, msg, run } = useAction();
+  const orders = (useOrders() ?? []).filter((o) => o.campaign === c.id && o.milestone === index && o.status !== "cancelled" && !o.invoice);
+  const pickOrder = (id: string) => {
+    const o = orders.find((x) => x.id === id);
+    setF(o ? { ...f, order: o.id, item: o.line.item, qty: o.line.qty, unit: o.line.unitPrice, supplier: o.supplier, vkn: o.vkn } : { ...f, order: "" });
+  };
   const { address } = useStellarWallet();
   const submit = () =>
     run("up", async () => {
@@ -269,6 +276,15 @@ function EvidenceForm({ c, index, onDone, afterPayment = false }: { c: CampaignS
         </div>
       )}
       <input type="file" accept={kind === "invoice" ? "application/pdf" : "image/*"} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+      {kind === "invoice" && (
+        <label className="grid" style={{ gap: 4 }}>
+          <span className="note">Purchase order (placed and confirmed before buying) · <Link className="x" href="/orders">Orders →</Link></span>
+          <select className="input" value={f.order} onChange={(e) => pickOrder(e.target.value)}>
+            <option value="">No purchase order (the auditor flags it)</option>
+            {orders.map((o) => <option key={o.id} value={o.id}>{o.id} · {o.line.qty} × {o.line.item} @ ${o.line.unitPrice}{o.confirm ? "" : " (not confirmed yet)"}</option>)}
+          </select>
+        </label>
+      )}
       {kind === "invoice" && (
         <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 8 }}>
           <input className="input" placeholder="Item" value={f.item} onChange={(e) => setF({ ...f, item: e.target.value })} />

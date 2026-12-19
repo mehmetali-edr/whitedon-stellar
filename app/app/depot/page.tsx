@@ -1,4 +1,5 @@
 "use client";
+import RoleGate from "@/components/RoleGate";
 import { useState } from "react";
 import { metaById } from "@/lib/catalog";
 import { ROLES } from "@/lib/milestones";
@@ -9,7 +10,7 @@ import { ShipmentCard } from "@/components/Inkind";
 type Alt = { campaign: number; title: string; city: string; left: number };
 const short = (a: string) => a.slice(0, 4) + "…" + a.slice(-4);
 
-export default function Depot() {
+function DepotInner() {
   const data = useInkind();
   const { address, connect } = useStellarWallet();
   const [code, setCode] = useState("");
@@ -160,5 +161,13 @@ export default function Depot() {
         </aside>
       </div>
     </>
+  );
+}
+
+export default function Depot() {
+  return (
+    <RoleGate need="charity" title="Goods depot">
+      <DepotInner />
+    </RoleGate>
   );
 }

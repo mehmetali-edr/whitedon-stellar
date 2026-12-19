@@ -1,4 +1,5 @@
 "use client";
+import RoleGate from "@/components/RoleGate";
 // Approvals panel: every campaign's milestones with the buttons the connected wallet's role allows.
 import Link from "next/link";
 import { metaById } from "@/lib/catalog";
@@ -6,7 +7,7 @@ import { useCampaigns } from "@/lib/useCampaigns";
 import { useStellarWallet } from "@/lib/useStellarWallet";
 import { Milestones, WalletLine, rolesOf } from "@/components/Escrow";
 import { MultisigFlow, SIGNER_THEME, SignerIcon } from "@/components/SignerIcons";
-import RoleSandbox, { SANDBOX_ROLES, type SandboxRole } from "@/components/RoleSandbox";
+import RoleSandbox, { ROLE_NAME, SANDBOX_ROLES, type SandboxRole } from "@/components/RoleSandbox";
 import { useState } from "react";
 
 const ROLE_KEYS = ["approver", "releaseSigner", "disputeResolver"] as const;
@@ -16,13 +17,13 @@ const ROLE_DOES = [
   "Independent. Settles a dispute on chain: pay the supplier, or refund the donors. Returns what is left when a campaign closes.",
 ];
 
-export default function Signers() {
+function SignersInner() {
   const s = useCampaigns();
   const { address } = useStellarWallet();
   const roles = rolesOf(address, s);
   const [pick, setPick] = useState<SandboxRole>("approver");
-  const idx = pick === "org" ? -1 : SANDBOX_ROLES.indexOf(pick);
-  const holder = idx >= 0 ? s?.roles[ROLE_KEYS[idx]] : s?.roles.serviceProvider;
+  const idx = (SANDBOX_ROLES as readonly string[]).indexOf(pick);
+  const holder = idx >= 0 ? s?.roles[ROLE_KEYS[idx]] : pick === "org" ? s?.roles.serviceProvider : undefined;
   const holds = !!address && address === holder;
   return (
     <>
@@ -52,14 +53,14 @@ export default function Signers() {
       </section>
       <section className="card pad grid" style={{ gap: 10, marginBottom: 20 }}>
         <div className="row between wrap" style={{ gap: 8 }}>
-          <h2 style={{ fontSize: 19 }}>{idx >= 0 ? SIGNER_THEME[idx].name : "Charity"}</h2>
+          <h2 style={{ fontSize: 19 }}>{idx >= 0 ? SIGNER_THEME[idx].name : ROLE_NAME[pick]}</h2>
           {holder && <a className="chip mono" href={`https://stellar.expert/explorer/testnet/account/${holder}`} target="_blank" rel="noreferrer">Live escrows: {holder.slice(0, 4)}…{holder.slice(-4)}</a>}
         </div>
-        <div className="note">{idx >= 0 ? ROLE_DOES[idx] : "Uploads the invoice and the delivery photo, signs their hashes, and marks the delivery done."}</div>
+        <div className="note">{idx >= 0 ? ROLE_DOES[idx] : pick === "org" ? "Places the purchase order first, uploads the invoice and the delivery photo, signs their hashes, and marks the delivery done." : pick === "supplier" ? "Confirms the purchase order with its own key; the escrow pays its account on release." : "Gives test USDC into the escrow; can follow every step on the ledger."}</div>
         <div className="note">
           {holds
             ? <>✓ Your connected wallet holds this role on the live escrows. Its buttons are in the campaign list below.</>
-            : <>On the live escrows this role belongs to one account, and only its own wallet can sign (WhiteDon holds no role keys). Holding the key? Import it in Freighter and connect (<a className="x" href="https://github.com/mehmetali-edr/whitedon-stellar/blob/main/docs/DEMO.md#import-the-role-accounts-into-freighter" target="_blank" rel="noreferrer">how</a>). Everyone else: use the sandbox below.</>}
+            : <>On the live escrows this role belongs to one account, and only its own wallet can sign (WhiteDon holds no role keys). Holding the key? Import it in Freighter and connect (<a className="x" href="https://github.com/mehmetali-edr/whitedon-stellar/blob/main/docs/DEMO.md#import-the-role-accounts-into-freighter" target="_blank" rel="noreferrer">how</a>). Everyone else: use the sandbox below, or the full-page <Link className="x" href="/sandbox">role sandbox</Link>.</>}
         </div>
         <RoleSandbox role={pick} onRole={setPick} />
       </section>
@@ -77,5 +78,13 @@ export default function Signers() {
         ))}
       </div>
     </>
+  );
+}
+
+export default function Signers() {
+  return (
+    <RoleGate need="signer" title="Approvals">
+      <SignersInner />
+    </RoleGate>
   );
 }

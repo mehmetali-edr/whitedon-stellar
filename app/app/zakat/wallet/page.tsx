@@ -6,7 +6,7 @@ import Link from "next/link";
 import { CAMPAIGNS, CATEGORIES, zakatEligible } from "@/lib/catalog";
 import { useOrgs } from "@/lib/useOrgs";
 import {
-  MADHHABS, NISAB_GOLD_G, SCFG, USDC, ZAKAT_ID, a, expert, toUnits,
+  MADHHABS, NISAB_GOLD_G, SILVER_NISAB_G, SCFG, USDC, ZAKAT_ID, a, expert, toUnits,
   type Madhhab, type SplitIn,
 } from "@/lib/stellar";
 import { addDemoTrustlines, invoke, useStellarWallet } from "@/lib/useStellarWallet";
@@ -26,6 +26,13 @@ export default function ZakatWallet() {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; tx?: string } | null>(null);
   const [madhhab, setMadhhab] = useState<Madhhab>(0);
+  // Demo wealth: labelled test numbers on the silver nisab so anyone can try the whole cycle.
+  const [demo, setDemo] = useState(false);
+  const [silverGram, setSilverGram] = useState(0);
+  useEffect(() => {
+    const m = Number(localStorage.getItem("whitedon-madhhab"));
+    if (m === 0 || m === 1 || m === 2) setMadhhab(m as Madhhab);
+  }, []);
   const [outside, setOutside] = useState(0);
   const [debts, setDebts] = useState(0);
   const [niyyah, setNiyyah] = useState(false);
@@ -36,10 +43,12 @@ export default function ZakatWallet() {
   const [mine, setMine] = useState<{ outside: number; debts: number; at: string; lines: [string, number][] } | null>(null);
   useEffect(() => {
     fetch("/api/stellar/metals").then((r) => r.json()).then((p) => {
+      if (p?.silver?.usdPerGram > 0) setSilverGram(p.silver.usdPerGram);
       try {
         const s = JSON.parse(localStorage.getItem("whitedon-my-assets") ?? "null");
         if (!s?.v) return;
         const v = s.v, g = p.gold.usdPerGram, sv = p.silver.usdPerGram;
+        if (sv > 0) setSilverGram(sv);
         const lines: [string, number][] = [["Gold", v.goldG * g], ["Silver", v.silverG * sv], ["Cash and bank", v.cash], ["Investments and crypto", v.invest], ["Business stock", v.business], ["Money owed to you", v.owed]];
         const kept = lines.filter((l) => l[1] > 0);
         setMine({ outside: Math.round(kept.reduce((t, l) => t + l[1], 0)), debts: Math.round(v.debts || 0), at: s.at ?? "", lines: kept });
@@ -76,7 +85,8 @@ export default function ZakatWallet() {
   const goldG = w?.txau ?? 0;
   const cash = w?.usdc ?? 0;
   const net = Math.max(0, goldG * gram + cash + outside - debts);
-  const nisab = NISAB_GOLD_G * gram;
+  const silverNisab = SILVER_NISAB_G * silverGram;
+  const nisab = demo && silverNisab > 0 ? silverNisab : NISAB_GOLD_G * gram;
   const above = nisab > 0 && net >= nisab;
   const hawl = w?.hawl?.start ? w.hawl : null;
   const total = w?.hawlSecs ?? SCFG.hawlSecs;
@@ -141,7 +151,9 @@ export default function ZakatWallet() {
     run("start", () => invoke(ZAKAT_ID, "start_hawl", [a.addr(address!), a.u32(madhhab), a.i128(toUnits(net)), a.i128(toUnits(nisab))]),
       "Your hawl started on chain.");
   const changeMadhhab = (m: Madhhab) => {
+    if (busy || m === madhhab) return;
     setMadhhab(m);
+    localStorage.setItem("whitedon-madhhab", String(m));
     if (w?.hawl) run("madhhab", () => invoke(ZAKAT_ID, "set_madhhab", [a.addr(address!), a.u32(m)]), "Your madhhab choice was saved.");
   };
   const checkpoint = () =>
@@ -159,6 +171,17 @@ export default function ZakatWallet() {
       `Your zakat (${$(planZakat)}) was split into ${splits.length} parts with one signature, and the receipt is on chain.`);
   };
 
+  const useDemoWealth = () => {
+    // Silver nisab keeps the demo zakat small (about $25 of test USDC).
+    setDebts(0);
+    setOutside(Math.max(0, Math.ceil(silverNisab * 1.25 - Math.max(0, goldG * gram + cash))));
+    setDemo(true);
+    setMsg(null);
+  };
+  const leaveDemo = () => {
+    setDemo(false);
+    setOutside(0);
+  };
   const ringPct = hawl ? Math.min(1, (total - (left ?? 0)) / total) : 0;
   const payTotal = planZakat + sadaqah.amount;
 
@@ -236,28 +259,28 @@ export default function ZakatWallet() {
                 <span className="note">No list yet. The calculator keeps your cash, gold and silver, investments and debts in this browser.</span>
               )}
             </div>
-            <div className="row wrap" style={{ gap: 8 }}>
-              <span className="note">Madhhab:</span>
-              <div className="filter">
-                {MADHHABS.map((m) => (
-                  <button key={m.id} className={madhhab === m.id ? "on" : ""} disabled={!!busy} onClick={() => changeMadhhab(m.id)}>{m.label}</button>
-                ))}
-              </div>
-            </div>
-            <div className="madhhab-rules">
+            <span className="note">Madhhab (pick one):</span>
+            <div className="madhhab-rules" role="radiogroup" aria-label="Madhhab">
               {MADHHABS.map((m) => (
-                <div key={m.id} className={madhhab === m.id ? "on" : ""}>
-                  <b>{m.label}{madhhab === m.id ? " · your choice" : ""}</b>
+                <div key={m.id} className={madhhab === m.id ? "on" : ""} role="radio" aria-checked={madhhab === m.id} tabIndex={0} style={{ cursor: busy ? "wait" : "pointer" }}
+                  onClick={() => changeMadhhab(m.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); changeMadhhab(m.id); } }}>
+                  <b>{m.label}{madhhab === m.id ? " ✓ your choice" : ""}</b>
                   <span>{m.rule}</span>
                 </div>
               ))}
-              <div className="note" style={{ fontSize: 12 }}>Your choice is stored on chain with your hawl, and the contract applies its rule at every checkpoint. Ask your own scholar which applies to you; WhiteDon gives no fatwa.</div>
+              <div className="note" style={{ fontSize: 12 }}>{hawl ? "Your choice is stored on chain with your hawl; changing it now asks your wallet to sign the change." : "Saved in this browser and written into your hawl on chain when you start it."} The contract applies its rule at every checkpoint. Ask your own scholar which applies to you; WhiteDon gives no fatwa.</div>
             </div>
             <div className="cards" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
               <div className="card pad stat" style={{ boxShadow: "none" }}><b>{$(net)}</b><span>net wealth</span></div>
-              <div className="card pad stat" style={{ boxShadow: "none" }}><b>{$(nisab)}</b><span>nisab ({NISAB_GOLD_G} g of gold)</span></div>
+              <div className="card pad stat" style={{ boxShadow: "none" }}><b>{$(nisab)}</b><span>nisab ({demo && silverNisab > 0 ? `${SILVER_NISAB_G} g of silver` : `${NISAB_GOLD_G} g of gold`})</span></div>
               <div className="card pad stat" style={{ boxShadow: "none" }}><b style={{ color: above ? "var(--brand)" : "var(--muted)" }}>{above ? "Above" : "Below"}</b><span>nisab</span></div>
             </div>
+            {demo && (
+              <div className="verdict fair row between wrap" style={{ gap: 8 }}>
+                <span><b>Demo wealth</b>: {$(outside)} of declared test assets on the silver nisab. Not real money; it only lets you try hawl → zakat due → pay → receipt.</span>
+                <button className="btn ghost sm" onClick={leaveDemo}>Use my real numbers</button>
+              </div>
+            )}
           </section>
 
           <section className="card pad grid" style={{ gap: 12 }}>
@@ -272,9 +295,20 @@ export default function ZakatWallet() {
               </svg>
               <div className="grid" style={{ gap: 8, flex: 1, minWidth: 220 }}>
                 {!hawl && <button className="btn" disabled={!address || !above || !!busy} onClick={startHawl}>{busy === "start" ? "Waiting for signature…" : "Start hawl (sign)"}</button>}
-                {!hawl && address && !above && <span className="note">The hawl starts on the day your wealth reaches nisab.</span>}
+                {!hawl && address && !above && nisab > 0 && (
+                  <div className="grid" style={{ gap: 8 }}>
+                    <div className="verdict hold">Below nisab: your net wealth here is {$(net)} and the nisab is {$(nisab)}, so no hawl starts and no zakat is due yet. Sadaqah is always welcome.</div>
+                    <div className="row wrap" style={{ gap: 8 }}>
+                      {mine ? <button className="btn ghost sm" onClick={() => { setDemo(false); setOutside(mine.outside); setDebts(mine.debts); }}>Use my assets (calculator)</button> : <Link className="btn ghost sm" href="/zakat#calculator">Use my assets (calculator) →</Link>}
+                      {silverNisab > 0 && <button className="btn sm" onClick={useDemoWealth}>Try with demo wealth</button>}
+                    </div>
+                    <div className="note">The calculator brings your declared assets (gold, cash, savings…) here. Demo wealth fills in labelled test numbers on the silver nisab (about $25 of zakat).</div>
+                  </div>
+                )}
+                {!hawl && !address && <span className="note">Connect your wallet to start a hawl.</span>}
                 {hawl && !complete && <button className="btn ghost" disabled={!!busy} onClick={checkpoint}>{busy === "check" ? "Waiting for signature…" : "Save a mid-year checkpoint"}</button>}
                 {hawl && <span className="note">Started: {new Date(hawl.start * 1000).toLocaleString("en-US")} · the contract's clock is what counts.</span>}
+                {hawl && !complete && fast && <span className="note">⏩ Demo contract: its year is {Math.round(total)} seconds (fast mode), so there is nothing to fast-forward; zakat is due when the ring completes.</span>}
               </div>
             </div>
           </section>
@@ -320,7 +354,12 @@ export default function ZakatWallet() {
           <button className="btn" disabled={!address || !complete || planZakat <= 0 || !niyyah || !!busy || cash < payTotal} onClick={pay}>
             {busy === "pay" ? "Waiting for signature…" : `Pay with one signature · ${$(payTotal)}`}
           </button>
-          {address && cash < payTotal && planZakat > 0 && <div className="note">Your test USDC balance is not enough for this payment.</div>}
+          {address && cash < payTotal && planZakat > 0 && (
+            <div className="row between wrap" style={{ gap: 8 }}>
+              <span className="note">Your wallet holds {$(cash)} test USDC, {$(payTotal - cash)} short of this payment.</span>
+              <button className="btn ghost sm" disabled={!!busy} onClick={fund}>{busy === "fund" ? "Sending…" : "Get test USDC"}</button>
+            </div>
+          )}
           {msg && (
             <div className={`verdict ${msg.ok ? "fair" : "hold"}`}>
               {msg.text} {msg.tx && <a className="x verify" href={expert("tx", msg.tx)} target="_blank" rel="noreferrer">✓ Verify on chain</a>} {msg.tx && <a className="x" href={`/track/${msg.tx}`}>Track where it goes →</a>}

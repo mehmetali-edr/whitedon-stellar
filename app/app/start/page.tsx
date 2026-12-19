@@ -1,4 +1,5 @@
 "use client";
+import RoleGate from "@/components/RoleGate";
 // Campaign agent (restored from the original WhiteDon, now on Stellar): one sentence becomes a
 // priced campaign draft; the verified organization signs the proposal in its own wallet.
 import { useEffect, useState } from "react";
@@ -21,7 +22,7 @@ const EXAMPLES = [
   "Plant 3,000 saplings on the burned hills of Antalya this spring",
 ];
 
-export default function Start() {
+function StartInner() {
   const { address, connect } = useStellarWallet();
   const [text, setText] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -175,5 +176,13 @@ export default function Start() {
         </div>
       )}
     </>
+  );
+}
+
+export default function Start() {
+  return (
+    <RoleGate need="charity" title="Start a campaign">
+      <StartInner />
+    </RoleGate>
   );
 }

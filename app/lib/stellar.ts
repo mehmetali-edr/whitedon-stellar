@@ -22,6 +22,7 @@ export const USDC = cfg.tokens.USDC;
 export const DEC = 7;
 export const GRAMS_PER_OZ = 31.1034768;
 export const NISAB_GOLD_G = 85;
+export const SILVER_NISAB_G = 595;
 
 export const server = () => new rpc.Server(RPC_URL);
 export const expert = (kind: "tx" | "account" | "contract", id: string) =>

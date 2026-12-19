@@ -3,9 +3,10 @@
 import prices from "./prices.json";
 import { SUPPLIERS, SECTOR_LABEL, validVkn } from "./suppliers";
 import { PLANS } from "./milestones";
+import { pricePoints, type PriceCheck } from "./priceRules";
 
 export type Flag = { id: string; label: string; status: "ok" | "warn" | "fail" | "na"; detail: string; points: number };
-export type InvoiceLine = { qty: number; item: string; unit: number; supplier: number; vkn: string; invoiceNo: string; date: string };
+export type InvoiceLine = { qty: number; item: string; unit: number; supplier: number; vkn: string; invoiceNo: string; date: string; /** Purchase order this invoice answers (see orders). */ order?: string };
 /** What the auditor needs to know about earlier invoices (to catch a reused invoice number). */
 type Prior = { campaign: number; line?: InvoiceLine };
 /** Invoices above this need a closer look; several just under it from one supplier look like a split. */
@@ -14,7 +15,46 @@ export const REVIEW_LIMIT = 5000;
 function priceFor(item: string) {
   return prices.items.find((p) => new RegExp(p.match, "i").test(item));
 }
-export function auditLine(campaign: number, milestone: number, line: InvoiceLine, others: Prior[]) {
+/** The purchase order an invoice is matched against (a subset of orderTypes.Order, so this file stays pure). */
+export type MatchOrder = { id: string; campaign: number; milestone: number; supplierKey: string; vkn: string; line: { item: string; qty: number; unitPrice: number }; total: number; date: string; status: string; confirm?: unknown; invoice?: string };
+const ORDER_HOLD = 60;
+const sameItem = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase() || (priceFor(a)?.name ?? a) === (priceFor(b)?.name ?? b);
+
+/** Purchase-order matching: same supplier, same item, no more units, no higher price, dated on or after the order. */
+export function orderFlags(campaign: number, milestone: number, line: InvoiceLine, orders: MatchOrder[], invoiceId?: string): Flag[] {
+  const label = "Purchase order";
+  if (!line.order) return [{ id: "order", label, status: "warn", points: 25, detail: "No purchase order: this invoice was not matched to an order placed (and put on Stellar) before the purchase." }];
+  const o = orders.find((x) => x.id === line.order);
+  if (!o) return [{ id: "order", label, status: "fail", points: ORDER_HOLD, detail: `Purchase order ${line.order} does not exist.` }];
+  const bad: string[] = [];
+  let points = 0;
+  const add = (pts: number, why: string) => { points += pts; bad.push(why); };
+  if (o.campaign !== campaign || o.milestone !== milestone) add(ORDER_HOLD, `order ${o.id} is for another delivery`);
+  if (o.status === "cancelled") add(ORDER_HOLD, `order ${o.id} was cancelled`);
+  if (o.invoice && o.invoice !== invoiceId) add(ORDER_HOLD, `order ${o.id} was already invoiced once`);
+  const sup = line.supplier >= 0 ? SUPPLIERS[line.supplier] : null;
+  if (!sup || sup.key !== o.supplierKey) add(ORDER_HOLD, "the invoice is from a different supplier than the order");
+  if (!o.confirm) add(30, "the supplier has not confirmed the order");
+  const d = Date.parse(line.date), od = Date.parse(o.date);
+  if (!isNaN(d) && !isNaN(od) && d < od) add(ORDER_HOLD, `the invoice is dated ${line.date}, before the order (${o.date}); it may be an old receipt`);
+  if (line.vkn && o.vkn && line.vkn !== o.vkn) add(40, "the tax number is not the one on the order");
+  if (!sameItem(line.item, o.line.item)) add(ORDER_HOLD, `the invoice is for "${line.item}", the order for "${o.line.item}"`);
+  if (line.qty > o.line.qty) add(ORDER_HOLD, `it bills ${line.qty} units, the order was for ${o.line.qty}`);
+  if (line.unit > o.line.unitPrice * 1.005) add(ORDER_HOLD, `unit price ${line.unit} is above the ${o.line.unitPrice} agreed`);
+  if (line.qty * line.unit > o.total * 1.01) add(ORDER_HOLD, `the total is more than the order's ${o.total.toLocaleString("en-US")}`);
+  return bad.length
+    ? [{ id: "order", label, status: points >= ORDER_HOLD ? "fail" : "warn", points: Math.min(points, 80), detail: `Order ${o.id}: ${bad.join("; ")}.` }]
+    : [{ id: "order", label, status: "ok", points: 0, detail: `Matches order ${o.id} (placed ${o.date}, confirmed by the supplier): same supplier, item, quantity and price.` }];
+}
+
+/** Price-index finding (pre-disaster baseline in a surge): more than 20% above flags, more than 50% holds. */
+export function priceIndexFlag(price: PriceCheck | null): Flag[] {
+  if (!price || price.level === "unknown") return [];
+  const status = price.level === "hold" ? "fail" : price.level === "flag" ? "warn" : "ok";
+  return [{ id: "price-index", label: "Price index", status, points: pricePoints(price), detail: price.reason }];
+}
+
+export function auditLine(campaign: number, milestone: number, line: InvoiceLine, others: Prior[], extra: Flag[] = []) {
   const flags: Flag[] = [];
   const total = line.qty * line.unit;
   const plan = PLANS[campaign]?.[milestone];
@@ -64,6 +104,7 @@ export function auditLine(campaign: number, milestone: number, line: InvoiceLine
   const age = (Date.now() - d) / 86400000;
   flags.push({ id: "date", label: "Invoice date", status: isNaN(d) ? "warn" : age < -1 ? "fail" : age > 90 ? "warn" : "ok", points: isNaN(d) ? 10 : age < -1 ? 30 : age > 90 ? 10 : 0,
     detail: isNaN(d) ? "No date." : age < -1 ? "The date is in the future." : age > 90 ? "The invoice is older than 90 days." : "The date is plausible." });
+  flags.push(...extra);
   const score = Math.min(100, flags.reduce((s, f) => s + f.points, 0));
   const bad = flags.filter((f) => f.status === "fail" || f.status === "warn");
   const verdict = bad.length === 0

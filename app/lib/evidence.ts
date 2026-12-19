@@ -4,7 +4,11 @@
 // The auditor only flags with reasons; the two human approvers decide in their own wallets.
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { auditLine, type Flag, type InvoiceLine } from "./audit";
+import { auditLine, orderFlags, priceIndexFlag, type Flag, type InvoiceLine } from "./audit";
+import { linkInvoice, listOrders, orderForInvoice, unlinkInvoice } from "./orders";
+import { buildPoints, checkPrice } from "./priceIndex";
+import { unitOf } from "./orderTypes";
+import { normItem } from "./priceRules";
 import { aiFlags, aiReview, type AiReview, type AiStatus } from "./aiAudit";
 import { assertCharity, proofXdr, submitProof } from "./proof";
 import { store, update } from "./store";
@@ -52,7 +56,10 @@ export const ipfsUrl = (cid: string) => `https://ipfs.io/ipfs/${cid}`;
 
 // ---------------------------------------------------------------- auditor (rules, then AI if available)
 async function audit(input: { campaign: number; milestone: number; mime: string; bytes: Buffer }, line: InvoiceLine, all: Evidence[]): Promise<NonNullable<Evidence["audit"]>> {
-  const rules = auditLine(input.campaign, input.milestone, line, all);
+  const orders = Object.values(await listOrders().catch(() => ({})));
+  const po = orders.find((o) => o.id === line.order);
+  const price = await buildPoints(orders).then((pts) => checkPrice(pts, line.item, po?.line.unit ?? unitOf(normItem(line.item)), line.unit, input.campaign)).catch(() => null);
+  const rules = auditLine(input.campaign, input.milestone, line, all, [...orderFlags(input.campaign, input.milestone, line, orders), ...priceIndexFlag(price)]);
   const recent = all.filter((e) => e.campaign === input.campaign && e.line).map((e) => e.line!);
   const ai = await aiReview({ ...input, line, ruleFlags: rules.flags, recent });
   if (ai.status !== "ran" || !ai.review) return { ...rules, mode: "rules", aiStatus: ai.status };
@@ -91,6 +98,7 @@ function readTicket(ticket: unknown): Evidence | null {
 /** Step 1: hash, pin and audit the file; returns the anchor tx for the charity's wallet to sign. */
 export async function addEvidence(input: { signer: string; campaign: number; milestone: number; kind: Evidence["kind"]; name: string; mime: string; bytes: Buffer; line?: InvoiceLine }) {
   assertCharity(input.signer);
+  if (input.line?.order) await orderForInvoice(input.line.order, input.campaign, input.milestone);
   const sha256 = createHash("sha256").update(input.bytes).digest("hex");
   const all = await listEvidence();
   const dup = all.find((e) => e.sha256 === sha256);
@@ -130,6 +138,7 @@ export async function anchorEvidence(id: string, signedXdr: unknown, ticket?: un
   ev.anchorTx = await submitProof(signedXdr, ev.sha256);
   await update<Evidence[]>(PENDING, [], (l) => void l.splice(0, l.length, ...l.filter((x) => x.id !== id)));
   await update<Evidence[]>(KEY, [], (l) => void (l.some((x) => x.sha256 === ev.sha256) || l.push(ev)));
+  if (ev.line?.order) await linkInvoice(ev.line.order, ev.id).catch(() => {});
   return ev;
 }
 
@@ -169,5 +178,6 @@ export async function withdraw(id: string, reason: string, signedXdr: unknown) {
     const x = l.find((e) => e.id === id);
     if (x) x.withdrawn = w;
   });
+  if (ev.line?.order) await unlinkInvoice(ev.id).catch(() => {});
   return { ...ev, withdrawn: w };
 }

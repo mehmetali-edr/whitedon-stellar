@@ -154,3 +154,21 @@ export function useStellarWallet() {
   const addr = useSyncExternalStore(subscribe, () => address, () => null);
   return { address: addr, connect: connectWallet, disconnect: disconnectWallet };
 }
+
+/** Signs a plain message in the wallet (SEP-53 where the wallet supports it). Returns base64/hex signature, or null if the wallet cannot sign messages. */
+export async function signMessageInWallet(message: string): Promise<string | null> {
+  const k = await preflight();
+  try {
+    const r = await k.signMessage(message, { networkPassphrase: PASSPHRASE, address: address! });
+    const s = r?.signedMessage as unknown;
+    if (!s) return null;
+    if (typeof s === "string") return s;
+    // some wallet versions hand back bytes
+    const bytes = s instanceof Uint8Array ? s : new Uint8Array((s as { data?: number[] }).data ?? []);
+    return bytes.length ? btoa(String.fromCharCode(...bytes)) : null;
+  } catch (e) {
+    const m = String((e as Error)?.message ?? e);
+    if (/not support|not implemented|unsupported|not available|does not have/i.test(m)) return null;
+    throw e;
+  }
+}

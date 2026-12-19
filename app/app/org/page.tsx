@@ -1,4 +1,5 @@
 "use client";
+import RoleGate from "@/components/RoleGate";
 // Charity panel: verification status (apply with the charity's own wallet), and for each of the
 // organization's campaigns the escrow balance and milestones (from Trustless Work), invoices with the
 // auditor's flags, donations split into zakat / sadaqah, goods at the depot, and a CSV for accounting.
@@ -25,7 +26,7 @@ function csvEscape(v: unknown) {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export default function OrgPanel() {
+function OrgPanelInner() {
   const { address, connect } = useStellarWallet();
   const orgsData = useOrgs();
   const s = useCampaigns();
@@ -253,5 +254,13 @@ function VerificationCard({ name, isCharity }: { name: string; isCharity: boolea
         </>
       )}
     </div>
+  );
+}
+
+export default function OrgPanel() {
+  return (
+    <RoleGate need="charity" title="Charity panel">
+      <OrgPanelInner />
+    </RoleGate>
   );
 }

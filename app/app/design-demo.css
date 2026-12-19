@@ -168,8 +168,11 @@ details.audit-more[open] summary { margin-bottom: 8px; }
 
 /* zakat: madhhab rules and the niyyah step */
 .madhhab-rules { display: grid; gap: 6px; }
-.madhhab-rules > div:not(.note) { display: grid; gap: 2px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); font-size: 13px; opacity: 0.7; }
-.madhhab-rules > div.on { opacity: 1; box-shadow: inset 3px 0 0 var(--brand); }
+.madhhab-rules > div:not(.note) { display: grid; gap: 2px; padding: 10px 12px 10px 38px; border-radius: 12px; background: var(--surface-2); font-size: 13px; border: 1.5px solid transparent; position: relative; transition: border-color .15s, background .15s; }
+.madhhab-rules > div:not(.note)::before { content: ""; position: absolute; left: 13px; top: 12px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--text) 35%, transparent); }
+.madhhab-rules > div[role=radio]:hover { border-color: color-mix(in srgb, var(--gold, #e8b26a) 60%, transparent); }
+.madhhab-rules > div.on { border-color: var(--gold, #e8b26a); background: color-mix(in srgb, var(--gold, #e8b26a) 12%, var(--surface)); }
+.madhhab-rules > div.on::before { border-color: var(--gold, #e8b26a); background: radial-gradient(circle, var(--gold, #e8b26a) 45%, transparent 50%); }
 .niyyah { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, var(--brand) 55%, transparent); }
 .niyyah.on { border-style: solid; background: color-mix(in srgb, var(--brand) 7%, transparent); }
 
@@ -223,3 +226,30 @@ details.audit-more[open] summary { margin-bottom: 8px; }
 .wm-net { font-size: 13px; padding: 4px 10px; display: flex; align-items: center; gap: 6px; }
 .wm-warn { font-size: 13px; padding: 8px 10px; border-radius: 10px; background: #fdecea; color: #8a1f17; }
 @media (max-width: 760px) { .wallet-menu { position: fixed; right: 12px; top: 64px; } }
+
+/* bridge-parity: tidy sidebar, section tabs, price comparison, quotes (from the Solana WhiteDon) */
+.price-compare { font-size: 13.5px; }
+.price-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+.price-table th { text-align: left; font-weight: 600; padding: 4px 10px 4px 0; white-space: nowrap; vertical-align: top; width: 1%; }
+.price-table td { padding: 4px 0; }
+.price-table tr + tr { border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent); }
+.quote-row { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr auto; gap: 6px; align-items: center; }
+@media (max-width: 760px) { .quote-row { grid-template-columns: 1fr 1fr; } }
+.try-cta { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 6px 0 10px; padding: 11px 14px; border-radius: 999px; font-weight: 700; font-size: 14px; color: var(--gold-ink, #3b210f); background: linear-gradient(135deg, var(--gold-2, #f7d6a2), var(--gold, #e8b26a)); box-shadow: 0 10px 24px rgba(232, 178, 106, 0.3); transition: transform .2s, box-shadow .2s; }
+.try-cta:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(232, 178, 106, 0.42); }
+.try-cta.on { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
+.try-cta svg { width: 17px; height: 17px; }
+.nav-fold { display: flex; width: 100%; align-items: center; justify-content: space-between; margin-top: 14px; padding: 10px 14px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.05); color: #b7958a; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.nav-fold:hover { color: #fff; background: rgba(255, 255, 255, 0.09); }
+.nav-fold-caret { transition: transform .2s; }
+.nav-fold.open .nav-fold-caret { transform: rotate(180deg); }
+.nav-sub { display: grid; gap: 2px; margin-top: 4px; padding-left: 6px; border-left: 1px solid rgba(243, 201, 138, 0.18); }
+.nav-sub a { padding: 8px 12px; font-size: 13.5px; }
+.section-tabs { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 32px 8px; max-width: 1360px; }
+.section-tabs a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--muted); background: color-mix(in srgb, var(--text) 5%, transparent); }
+.section-tabs a:hover { color: var(--text); }
+.section-tabs a.on { color: var(--gold-ink, #3b210f); background: linear-gradient(135deg, var(--gold-2, #f7d6a2), var(--gold, #e8b26a)); }
+.section-tabs svg { width: 16px; height: 16px; }
+@media (max-width: 760px) { .section-tabs { padding: 10px 14px 0; overflow-x: auto; flex-wrap: nowrap; } .section-tabs a { white-space: nowrap; } }
+.wm-auth { display: grid; gap: 2px; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent); }
+a.wm-item { display: block; text-decoration: none; }

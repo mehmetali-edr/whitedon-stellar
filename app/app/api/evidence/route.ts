@@ -38,6 +38,7 @@ export async function POST(req: Request) {
         vkn: String(fd.get("vkn") ?? "").replace(/\D/g, "").slice(0, 11),
         invoiceNo: String(fd.get("invoiceNo") ?? "").trim().slice(0, 30),
         date: String(fd.get("date") ?? "").slice(0, 10),
+        order: String(fd.get("order") ?? "").trim().toUpperCase().slice(0, 12) || undefined,
       };
       if (!line.qty || !line.unit || !line.item) return NextResponse.json({ error: "Quantity, item and unit price are required" }, { status: 400 });
     }

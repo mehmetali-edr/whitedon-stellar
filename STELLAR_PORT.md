@@ -227,3 +227,26 @@ New here and not in the original: org verification (`/verify`, `/org`), `/track/
     it appears after the payment on `/track`. `scripts/proof-e2e.mts` passes 6/6 on live.
   - **README.** New sections: "What is in the app", "How Trustless Work and Reflector are used";
     new screenshots.
+
+- **Dec 19, branch `bridge-parity` (preview only until Mali approves).** Ported from the upgraded
+  Solana WhiteDon (87d91c1 → 22e19a9, f1c4b76):
+  - **Price index** `/prices`, `/api/prices`: seed points plus every invoice whose milestone was
+    released; > 20% above the median flags, > 50% is a hold; pre-disaster baseline in a surge;
+    quotes above $2,500. Shown on orders and on `/review`; part of the auditor.
+  - **Purchase orders** `/orders`, `/supplier/[id]`: one order per escrow milestone. The charity's
+    wallet signs the order hash (memo proof); the supplier confirms with its own wallet or a
+    one-time code (recorded by WhiteDon, labelled). The invoice form picks the order; the auditor
+    checks supplier, item, quantity, price, total and date against it.
+  - **Sign in with Stellar**: server nonce (alphanumeric, MAC'd, 10 min), SEP-53 message signature
+    checked as ed25519, fallback challenge transaction (never submitted), httpOnly cookie. Charity
+    panel, orders, review, approvals, depot and start open only to the wallet holding the role.
+  - **Role sandbox** `/sandbox`: donor, charity, supplier, approver, release signer, resolver keys
+    in the browser; the whole story on its own Trustless Work escrow.
+  - **Menu**: six main entries plus a folding "For charities & signers" group; Zakat and Zakat
+    wallet stay two entries; tab strips on My giving and Transparency.
+  - **Zakat wallet**: madhhab cards are a radio group (saved, passed to `start_hawl`); below nisab
+    shows the numbers with "Use my assets" and "Try with demo wealth" (labelled, silver nisab);
+    "Get test USDC" when short. The contract's hawl is already in fast mode, so no fast-forward.
+  - Skipped: Solana-only pieces (Blinks, Solana Pay, Anchor, server keys, demo mode); features
+    Stellar already had (own wallets, USDC, track, verify, org verification, zakat calculator,
+    in-kind, SEP-7 phone giving, `/try`, header wallet).
