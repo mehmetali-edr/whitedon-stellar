@@ -11,7 +11,8 @@ export const CATEGORIES = [
   { key: "scholarship", label: "Scholarships", icon: "🎓" },
 ] as const;
 
-const u = (id: string, w = 800) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=70`;
+// Photos from Unsplash (Unsplash licence), resized and served from /public/photos so the pages load fast.
+const u = (id: string, _w = 800) => `/photos/${id}.webp`;
 
 export const SUNSET_PHOTO = u("photo-1495616811223-4d98c6e9c869", 2000);
 export const CINE_PHOTO = u("photo-1724349620843-99aba60eab8d", 1600);

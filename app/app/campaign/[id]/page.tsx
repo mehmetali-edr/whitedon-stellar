@@ -24,7 +24,7 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
       <div className="testnet-banner"><b>Testnet.</b> No real money: amounts are Circle testnet USDC, which has no value. Platform fee 0%.</div>
       <section className="c-head">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={meta.photo.replace("w=800", "w=1400")} alt="" fetchPriority="high" />
+        <img src={meta.photo} alt="" fetchPriority="high" />
         <div className="grid" style={{ gap: 12 }}>
           <div className="row wrap">
             {meta.urgent && <span className="chip urgent">Urgent</span>}

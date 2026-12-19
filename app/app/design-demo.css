@@ -253,3 +253,7 @@ details.audit-more[open] summary { margin-bottom: 8px; }
 @media (max-width: 760px) { .section-tabs { padding: 10px 14px 0; overflow-x: auto; flex-wrap: nowrap; } .section-tabs a { white-space: nowrap; } }
 .wm-auth { display: grid; gap: 2px; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent); }
 a.wm-item { display: block; text-decoration: none; }
+
+/* Judge strip on the home page */
+.judge-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px;margin:18px 0 6px;padding:14px 18px;border-radius:16px;background:var(--card,#fff8ef);border:1px dashed color-mix(in srgb,var(--brand,#c96b2c) 55%,transparent)}
+.judge-strip>div:first-child{display:flex;flex-direction:column;gap:2px}

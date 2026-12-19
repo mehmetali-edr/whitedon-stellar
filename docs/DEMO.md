@@ -37,10 +37,12 @@ For each account below, follow these steps:
 | `signer1` | Approver | "Approve (sign)", "Dispute" |
 | `signer2` | Release signer | "Release payment" |
 | `resolver` | Dispute resolver | "Resolver: pay supplier / refund donors", "Close and refund" |
+| `supplier1` | Supplier on the purchase orders | Confirm an order on `/supplier/PO-…` |
 | `auditor` | none: the auditor holds no escrow role and runs on the server | not needed for recording |
 
-On the site, use the wallet chip (top of the milestones list, or the Approvals page) to disconnect.
-Then connect again with the next account. The buttons you see depend on the connected account's role.
+On the site, use the wallet button in the header to switch accounts, then click **Sign in with Stellar**
+in the same menu: role pages (charity panel, purchase orders, review, approvals, depot, start) open
+only for a signed-in wallet that holds the role. The buttons you see depend on the connected account's role.
 
 ## Video script (about 2:45, English)
 
@@ -75,28 +77,35 @@ Open Earthquake relief.
 "The money sits in a Trustless Work escrow, not in our account. Each milestone is one supplier
 delivery, with the roles written into the contract."
 
-**1:45 · Evidence and the auditor**
-Switch to `org`, upload the invoice and the photo (Freighter asks `org` to sign each one), and click "Mark as delivered".
-"The charity uploads the invoice and a delivery photo, and signs each file's hash onto Stellar with its own wallet. The
-auditor checks the price, supplier, tax number and amount, and it only flags. Here it flags this
-invoice with reasons. It can't move or stop money; people decide."
+**1:40 · Role sandbox: order first** (`/sandbox`, start it before recording: deploying the escrow takes ~20 s)
+Click "Give $10 into the escrow", then "Place the purchase order", then "Confirm the order".
+"Here my browser plays every role on its own ten-dollar escrow. The charity signs the purchase
+order's hash onto Stellar before it buys, and the supplier confirms it with its own key. An
+invoice that doesn't match an earlier order gets flagged."
 
-**2:05 · Two signatures**
-On a clean milestone, approve as `signer1`, then release as `signer2`.
-"The approver approves with their own wallet. Then a different person, the release signer, pays the
-supplier. No single key can move funds, and the server holds none of these keys."
+**2:05 · Delivered, two signatures**
+Click "Mark delivered", "Approve", then "Release $10 to the supplier". Point at the "acting as" chip.
+"The charity marks the delivery with the invoice hash. The approver signs, and a different person,
+the release signer, pays the supplier straight from the escrow. Every line links to its
+transaction. No single key can move funds, and our server holds none of them."
 
-**2:20 · Dispute resolved on chain**
-On the flagged milestone, dispute as `signer1` with a reason. Then switch to `resolver` and click
-"Refund donors".
-"The approver disputes the flagged invoice, and the independent resolver refunds that milestone to
-the donors, on chain."
+**2:25 · Price index and sign-in**
+Open `/prices`, then click "Purchase orders" in the menu.
+"Invoice prices are compared with a public price index, and a price far above it is held for
+the signers to see. On the live campaigns these pages open only for the role's own wallet:
+Sign in with Stellar, a free signature."
 
 **2:35 · Open ledger and close**
 Open the Open ledger page.
-"Every gift, upload, approval, payment and dispute is here, and each one links to Stellar. Built
+"Every gift, order, upload, approval and payment is here, and each one links to Stellar. Built
 during Build Your Bridge with Soroban, Trustless Work, Reflector and Stellar Wallets Kit. Testnet
 only, 0% fee."
+
+**Optional longer cut (live campaign roles).** Instead of the sandbox, do the same on a live campaign
+with the imported role accounts: as `org` upload the invoice and photo and "Mark as delivered", the
+auditor flags it with reasons; as `signer1` approve (or dispute with a reason); as `signer2` release;
+as `resolver` "Refund donors" on a disputed milestone. Each role first clicks **Sign in with Stellar**
+in the wallet menu, or the role's page stays locked.
 
 ## Fallback if something is slow
 

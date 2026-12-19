@@ -92,6 +92,17 @@ export default function Home() {
           </div>
         </div>
       </section>
+      <section className="judge-strip" aria-label="For judges">
+        <div>
+          <b>Judging this project?</b>
+          <span className="note">Everything runs on Stellar testnet; no real money. Three ways in, no setup:</span>
+        </div>
+        <div className="row wrap" style={{ gap: 10 }}>
+          <Link href="/try" className="btn sm">1 · Try it in 60 seconds</Link>
+          <Link href="/sandbox" className="btn ghost sm">2 · Play every role (sandbox)</Link>
+          <Link href="/ledger" className="btn ghost sm">3 · Open ledger &amp; contracts</Link>
+        </div>
+      </section>
 
       <div className="home-pair" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
         <WalletCard />

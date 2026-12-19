@@ -24,17 +24,35 @@ hackathon (see [STELLAR_PORT.md](STELLAR_PORT.md)).
 **Live demo:** https://whitedon.tech (testnet; mirror: https://whitedon-stellar.vercel.app). Recording guide, video script and
 Freighter setup: [docs/DEMO.md](docs/DEMO.md). Pitch screenshots: [docs/pitch](docs/pitch).
 
+**Demo video:** _link added after recording (Dec 19)_
+
+### For judges: 3 steps, no setup
+
+1. **Open [whitedon.tech/try](https://whitedon.tech/try).** Zakat → escrow → audited invoice → proof on
+   Stellar in about a minute. Freighter, xBull or Albedo on testnet; one click loads a demo balance.
+2. **Open [whitedon.tech/sandbox](https://whitedon.tech/sandbox).** Your browser makes a test key for every
+   role (donor, charity, supplier, approver, release signer, resolver) and a $10 Trustless Work escrow
+   of its own. Play the whole story: fund → purchase order → supplier confirms → delivered →
+   approve → release. Every step is a real testnet transaction with a link.
+3. **Check it on chain.** The [open ledger](https://whitedon.tech/ledger) lists every gift, release and
+   evidence hash; the contract and the six escrows are linked in [Deployed on testnet](#deployed-on-testnet).
+
+The live campaigns' charity, signer and supplier pages ask for **Sign in with Stellar** with the
+role's own wallet; the sandbox is the open way to see those steps.
+
 | Zakat | Zakat calculator · My assets | Zakat wallet |
 | --- | --- | --- |
 | ![Zakat](docs/screenshots/zakat.png) | ![Zakat calculator](docs/screenshots/zakat-calculator.png) | ![Zakat wallet](docs/screenshots/zakat-wallet.png) |
 | **Campaign escrow** | **Donation assistant** | **Invoice review** |
 | ![Campaign](docs/screenshots/campaign.png) | ![Assistant](docs/screenshots/assistant.png) | ![Review](docs/screenshots/review.png) |
-| **Donor badges** | **Campaign agent** | **Verify a file** |
+| **Badges (gallery, no wallet needed)** | **Campaign agent** | **Verify a file** |
 | ![Badges](docs/screenshots/badges.png) | ![Campaign agent](docs/screenshots/start.png) | ![Verify a file](docs/screenshots/verify-file.png) |
 | **Approvals** | **Open ledger** | **Give goods** |
 | ![Approvals](docs/screenshots/signers.png) | ![Ledger](docs/screenshots/ledger.png) | ![Goods](docs/screenshots/goods.png) |
 | **Track a donation** | **Charity panel** | **Unverified charity: donations closed** |
 | ![Track](docs/screenshots/track.png) | ![Charity panel](docs/screenshots/org.png) | ![Unverified](docs/screenshots/unverified.png) |
+| **Role sandbox (every role, own escrow)** | **Price index** | **Sign in with Stellar** |
+| ![Role sandbox](docs/screenshots/sandbox.png) | ![Price index](docs/screenshots/prices.png) | ![Sign in with Stellar](docs/screenshots/signin.png) |
 | **Impact, every number with its proof** | **Give from a phone (SEP-7)** | **PDF receipt** |
 | ![Impact](docs/screenshots/impact.png) | ![Give from a phone](docs/screenshots/give.png) | [sample-receipt.pdf](docs/sample-receipt.pdf) |
 
@@ -73,6 +91,21 @@ The menu, from top to bottom:
     the proposal). If the draft changes after signing, the proposal is refused.
   - The review desk then deploys the escrow. WhiteDon holds no key that could open a campaign by
     itself.
+- **Role sandbox (`/sandbox`).** For anyone who wants to see the whole flow without asking for a
+  role. The browser makes a test key for each of six roles and deploys a $10 Trustless Work
+  escrow just for them. The keys never leave the browser; the server sees public addresses only.
+  Each step names the role that acts next, and each finished step links its transaction.
+- **Sign in with Stellar.** Charity, signer, supplier and desk pages open only for the wallet
+  that holds the role. The wallet signs a one-time message (SEP-53), or a no-op challenge
+  transaction (SEP-10 style) if the wallet can't sign messages. Signing in moves no funds.
+  Donors never need to sign in.
+- **Purchase orders (`/orders`, `/supplier/[id]`).** The charity places the order *before* it buys:
+  the order's SHA-256 goes onto Stellar with the date, signed by the charity's own wallet. The
+  supplier confirms it with its own key. An invoice is then linked to its order, so a back-dated or
+  inflated invoice is flagged. Cancelling needs a signed reason.
+- **Price index (`/prices`).** Unit prices from a public seed plus invoices whose milestone was
+  released. The auditor compares each invoice line with the index and marks prices far above it
+  as a hold: the approver and the release signer see the comparison before any release.
 - **Verify a file** (on `/track` and `/review`). Anyone can drop an invoice or a delivery photo.
   Its SHA-256 is computed in the browser, without uploading the file, then compared with the
   memo of the charity-signed Stellar transaction. Change one byte and there is no match.
@@ -96,6 +129,42 @@ flowchart LR
 
 Every arrow that moves money is a Stellar transaction signed in that person's own wallet. The
 auditor holds no escrow role: it can flag, never move or stop money.
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph Browser
+    W[Stellar Wallets Kit<br/>Freighter · xBull · Albedo]
+    UI[Next.js app<br/>pages + role sandbox]
+  end
+  subgraph Server["Next.js API routes (Vercel)"]
+    API[campaigns · evidence · orders · auth · prices · badges · sep7]
+    KV[(Upstash Redis<br/>hashes, orders, proposals)]
+  end
+  subgraph Stellar["Stellar testnet"]
+    ZC[Soroban zakat contract<br/>hawl · nisab · split]
+    TW[Trustless Work multi-release<br/>escrows, one per campaign]
+    RF[Reflector FX oracle<br/>gold price]
+    MEMO[Proof transactions<br/>memo = SHA-256]
+  end
+  UI --> W
+  W -->|signs every money move and proof| ZC & TW & MEMO
+  UI --> API
+  API -->|unsigned XDR from TW API| UI
+  API --> KV
+  API -->|reads| TW & RF & MEMO
+  ZC -->|reads price| RF
+  ZC -->|pays into| TW
+```
+
+- **Keys.** The server holds no role key. It builds unsigned transactions (through the Trustless Work
+  API or stellar-sdk) and the person's own wallet signs them. The demo faucet key is the only server key.
+- **Proofs.** Purchase orders, evidence files and campaign proposals are hashed; the hash is the memo of
+  a no-op transaction signed by the right wallet. The store keeps the readable record, Stellar keeps
+  the fingerprint and the time, so anyone can re-check one against the other.
+- **Auditor.** Fixed rules (supplier register, tax-number check, order match, price index, milestone
+  amount) plus optional AI. It only flags; people sign.
 
 ## Golden path (what the demo shows)
 
@@ -389,6 +458,10 @@ npm run dev                    # http://localhost:3500
   in a parcel except the charity that signs for it.
 - **Off-chain log.** Dispute reasons and the deposit list come from WhiteDon's own log. The
   money, the milestone flags and the roles are read from the escrow on chain.
+
+## Credits
+
+Campaign photos are from [Unsplash](https://unsplash.com) (Unsplash licence), resized and served from `app/public/photos`.
 
 ## License
 
