@@ -1,7 +1,6 @@
 # WhiteDon on Stellar: port log
 
-Build Your Bridge hackathon (Dec 8-20 2026). Commit `51ef253` is the Solana version as it was
-before the hackathon; everything after it was written during the hackathon.
+Commit `51ef253` is the earlier Solana version; everything after it is the Stellar version (Dec 8-20 2026).
 
 ## Phase 1 (Dec 9)
 

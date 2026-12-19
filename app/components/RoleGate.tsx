@@ -77,7 +77,7 @@ export default function RoleGate({ need, title, children }: { need: Need; title:
         </div>
       )}
       <div className="note" style={{ borderTop: "1px solid var(--line)", paddingTop: 12 }}>
-        Judging or just curious? <Link className="x" href="/sandbox">Open the role sandbox →</Link> Your browser makes a test wallet for each role
+        Just curious? <Link className="x" href="/sandbox">Open the role sandbox →</Link> Your browser makes a test wallet for each role
         (donor, charity, approver, release signer, resolver, supplier) on its own Trustless Work escrow and plays the whole story on testnet.
       </div>
     </div>

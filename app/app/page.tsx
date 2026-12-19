@@ -92,9 +92,9 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <section className="judge-strip" aria-label="For judges">
+      <section className="start-strip" aria-label="Get started">
         <div>
-          <b>Judging this project?</b>
+          <b>New here? See it work in 60 seconds</b>
           <span className="note">Everything runs on Stellar testnet; no real money. Three ways in, no setup:</span>
         </div>
         <div className="row wrap" style={{ gap: 10 }}>

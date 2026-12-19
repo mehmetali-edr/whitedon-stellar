@@ -2,7 +2,7 @@
 
 # WhiteDon
 
-*Built on Stellar (Soroban + Trustless Work) for the Build Your Bridge hackathon.*
+*Built on Stellar: Soroban, Trustless Work and Reflector.*
 
 **Give once and see where every dollar went.** WhiteDon is a donation and zakat wallet on the
 Stellar testnet. Donations wait in a [Trustless Work](https://trustlesswork.com) milestone escrow.
@@ -17,16 +17,12 @@ into campaign escrows with a single signature.
 > wallet. Platform fee: 0%. Stellar's Shariah-compliance certification (Shariyah Review Bureau,
 > 2018) is about the Stellar network. It does not certify this app or its zakat rules.
 
-Built for **Build Your Bridge** (Stellar / Rise In), December 2026. Commit `51ef253` is the
-earlier Solana version from before the hackathon. Everything after it was written during the
-hackathon (see [STELLAR_PORT.md](STELLAR_PORT.md)).
-
 **Live demo:** https://whitedon.tech (testnet; mirror: https://whitedon-stellar.vercel.app). Recording guide, video script and
 Freighter setup: [docs/DEMO.md](docs/DEMO.md). Pitch screenshots: [docs/pitch](docs/pitch).
 
 **Demo video:** _link added after recording (Dec 19)_
 
-### For judges: 3 steps, no setup
+### Try it in 3 steps, no setup
 
 1. **Open [whitedon.tech/try](https://whitedon.tech/try).** Zakat → escrow → audited invoice → proof on
    Stellar in about a minute. Freighter, xBull or Albedo on testnet; one click loads a demo balance.

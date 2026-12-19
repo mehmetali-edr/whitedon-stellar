@@ -98,7 +98,7 @@ Sign in with Stellar, a free signature."
 **2:35 · Open ledger and close**
 Open the Open ledger page.
 "Every gift, order, upload, approval and payment is here, and each one links to Stellar. Built
-during Build Your Bridge with Soroban, Trustless Work, Reflector and Stellar Wallets Kit. Testnet
+with Soroban, Trustless Work, Reflector and Stellar Wallets Kit. Testnet
 only, 0% fee."
 
 **Optional longer cut (live campaign roles).** Instead of the sandbox, do the same on a live campaign
