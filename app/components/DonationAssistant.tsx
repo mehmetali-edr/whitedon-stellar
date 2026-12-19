@@ -13,7 +13,7 @@ import { friendly } from "@/lib/demoFunds";
 type Allocation = { campaignId: number; amount: number; reason: string };
 type Msg =
   | { role: "user"; text: string }
-  | { role: "bot"; text: string; plan?: Allocation[]; zakat?: boolean; mode?: string; model?: string; txs?: { id: number; hash: string }[]; error?: boolean };
+  | { role: "bot"; text: string; plan?: Allocation[]; zakat?: boolean; mode?: string; model?: string; busy?: boolean; txs?: { id: number; hash: string }[]; error?: boolean };
 
 const usd = (n: number) => "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const STARTERS = ["$100 wherever it's needed most", "$60 for kids and the earthquake", "Who can touch my money?", "I want to pay $200 zakat"];
@@ -42,7 +42,7 @@ export default function DonationAssistant() {
       const r = await fetch("/api/assistant", { method: "POST", body: JSON.stringify({ text }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
-      say({ role: "bot", text: j.reply, plan: j.allocations?.length ? j.allocations : undefined, zakat: j.zakat, mode: j.mode, model: j.model });
+      say({ role: "bot", text: j.reply, plan: j.allocations?.length ? j.allocations : undefined, zakat: j.zakat, mode: j.mode, model: j.model, busy: j.busy });
     } catch (e) {
       say({ role: "bot", text: (e as Error).message || "Something went wrong.", error: true });
     } finally {
@@ -128,7 +128,7 @@ export default function DonationAssistant() {
                   </div>
                 )}
                 {m.role === "bot" && m.mode && (
-                  <div className="note" style={{ marginTop: 4, opacity: 0.8 }}>{m.mode === "gemini" ? `Answered by AI (${m.model ?? "Gemini"})` : "Answered by fixed rules (AI is off)"}</div>
+                  <div className="note" style={{ marginTop: 4, opacity: 0.8 }}>{m.mode === "gemini" ? `Answered by AI (${m.model ?? "Gemini"})` : m.busy ? "AI is busy right now · answered by fixed rules" : "Answered by fixed rules (AI is off)"}</div>
                 )}
               </div>
             ))}

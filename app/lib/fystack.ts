@@ -7,6 +7,7 @@ import "server-only";
 // "method=…&path=…&timestamp=…&body=…", hex, then base64 of the hex string.
 import { createHmac, randomUUID } from "node:crypto";
 import { store } from "./store";
+import { HORIZON } from "./stellar";
 
 const ENV = (process.env.FYSTACK_ENV ?? "sandbox").toLowerCase() === "production" ? "production" : "sandbox";
 const BASE = process.env.FYSTACK_API_URL ?? (ENV === "production" ? "https://api.fystack.io" : "https://api.enterprise-sandbox.fystack.io");
@@ -57,7 +58,8 @@ function withdrawalOf(raw: Record<string, unknown>) {
     id: String(w.id ?? w.withdrawal_id ?? raw.withdrawal_id ?? ""),
     status: String(w.status ?? raw.status ?? ""),
     approvals: (w.withdrawal_approvals ?? raw.withdrawal_approvals) as { status: string }[] | undefined,
-    tx: (tx.tx_hash ?? w.tx_hash) as string | undefined,
+    // The hash sits in different fields across Fystack answers; fall back to the first 64-hex value.
+    tx: ((tx.tx_hash ?? tx.hash ?? w.tx_hash ?? w.transaction_hash) as string | undefined) ?? (JSON.stringify(w).match(/\b[a-f0-9]{64}\b/i) ?? [undefined])[0],
   };
 }
 
@@ -102,13 +104,29 @@ export async function stellarAddress(walletId: string): Promise<string | null> {
 }
 
 /** The treasury's latest payouts, straight from Fystack (the source of truth). */
-export async function payouts(walletId: string): Promise<Payout[]> {
+export async function payouts(walletId: string, address?: string | null): Promise<Payout[]> {
   const rows = await call<Record<string, unknown>[]>("GET", `/wallets/${walletId}/withdrawals?limit=5`);
-  return (Array.isArray(rows) ? rows : []).slice(0, 5).map((r) => {
+  const list: Payout[] = (Array.isArray(rows) ? rows : []).slice(0, 5).map((r) => {
     const w = withdrawalOf(r);
     const asset = (r.asset ?? {}) as Record<string, unknown>;
     return { id: w.id, status: w.status, amount: String(r.amount ?? ""), asset: String(asset.symbol ?? ""), to: String(r.recipient_address ?? ""), approvals: w.approvals, tx: w.tx, at: Date.parse(String(r.created_at ?? "")) || 0, threshold: Number(((r.wallet ?? {}) as Record<string, unknown>).threshold ?? 0) || undefined };
   });
+  // Paid ones without a hash: ask Fystack for the detail, then read the payment from Stellar itself.
+  const paid = list.filter((p) => !p.tx && ["SUCCESS", "EXECUTED"].includes(p.status));
+  if (!paid.length) return list;
+  let onChain: { to?: string; amount?: string; transaction_hash: string }[] = [];
+  if (address) {
+    onChain = await fetch(`${HORIZON}/accounts/${address}/payments?order=desc&limit=50`, { cache: "no-store" })
+      .then((r) => r.json()).then((j) => j?._embedded?.records ?? []).catch(() => []);
+  }
+  for (const p of paid) {
+    p.tx = await call<Record<string, unknown>>("GET", `/wallets/${walletId}/withdrawals/${p.id}`).then((d) => withdrawalOf(d).tx).catch(() => undefined);
+    if (!p.tx) {
+      const hit = onChain.find((x) => x.to === p.to && Number(x.amount) === Number(p.amount) && !list.some((q) => q !== p && q.tx === x.transaction_hash));
+      p.tx = hit?.transaction_hash;
+    }
+  }
+  return list;
 }
 
 /** Asks Fystack to pay from the treasury. Above the auto-approval limit it waits for the approval group. */

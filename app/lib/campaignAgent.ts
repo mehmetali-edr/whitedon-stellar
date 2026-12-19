@@ -23,6 +23,7 @@ export type Draft = {
   lines: { item: string; qty: number; unit: number }[];
   mode: "gemini" | "rules";
   model?: string;
+  busy?: boolean;
 };
 export type Proposal = Draft & { id: string; wallet: string; hash: string; tx: string; at: number; status: "submitted" };
 
@@ -84,7 +85,7 @@ export async function draftCampaign(text: string): Promise<Draft> {
     "Do not invent organisations or facts that are not in the sentence. Mark urgent only for active disasters. English. " +
     'Return JSON: {"title": string (max 60 chars), "category": 0 disaster | 1 library/education | 2 mosque | 3 animals | 4 trees | 5 scholarships, "urgent": boolean, "location": string, "blurb": string (1-2 sentences for donors), "lines": [{"item": string, "qty": integer, "unit_usd": number}] (2-4 lines)}';
   const r = await geminiJson(system, [{ text: `Reference prices (USD per unit):\n${ref}\n\nCharity says: "${text.slice(0, 600)}"` }], check, 12_000).catch(() => null);
-  if (!r || r.data.category < 0 || r.data.category > 5) return fallback;
+  if (!r || r.data.category < 0 || r.data.category > 5) return { ...fallback, busy: true };
   const d = r.data;
   const lines = d.lines.slice(0, 4).map((l) => ({ item: l.item.slice(0, 50), qty: Math.max(1, Math.round(l.qty)), unit: Math.max(0.01, l.unit_usd) }));
   return {

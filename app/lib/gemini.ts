@@ -3,7 +3,10 @@
 import "server-only";
 
 // Tried in order: free-tier models are often busy (429/503) or retired (404).
-const MODELS = [process.env.GEMINI_MODEL, "gemini-3.8-flash", "gemini-flash-latest", "gemini-3.5-flash-lite"].filter(Boolean) as string[];
+// The lite model is usually free when the main one is busy, so it comes second.
+const MODELS = [...new Set([process.env.GEMINI_MODEL, "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"].filter(Boolean) as string[])];
+/** One slow model may not eat the whole budget: each try gets at most this long. */
+const PER_MODEL_MS = 6_000;
 
 export const hasGemini = () => !!process.env.GEMINI_API_KEY;
 
@@ -21,13 +24,13 @@ export async function geminiJson<T>(system: string, parts: Part[], check: (x: un
   const deadline = Date.now() + budgetMs;
   for (const model of MODELS) {
     const left = deadline - Date.now();
-    if (left < 2_000) break;
+    if (left < 1_500) break;
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-goog-api-key": key },
         body,
-        signal: AbortSignal.timeout(left),
+        signal: AbortSignal.timeout(Math.min(left, PER_MODEL_MS)),
       });
       if (!res.ok) {
         console.warn("[gemini]", model, res.status);

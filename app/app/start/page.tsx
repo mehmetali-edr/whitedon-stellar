@@ -11,7 +11,7 @@ import { TxLink } from "@/components/Bits";
 
 type Draft = {
   title: string; category: number; urgent: boolean; goalUsd: number; location: string; org: string; blurb: string;
-  lines: { item: string; qty: number; unit: number }[]; mode: "gemini" | "rules"; model?: string;
+  lines: { item: string; qty: number; unit: number }[]; mode: "gemini" | "rules"; model?: string; busy?: boolean;
 };
 type Proposal = Draft & { id: string; wallet: string; tx: string; at: number; status: string };
 
@@ -111,7 +111,7 @@ function StartInner() {
           <div className="card pad grid" style={{ gap: 14 }}>
             <div className="row between">
               <h2 style={{ fontSize: 19 }}>Check the draft</h2>
-              <span className="chip">{draft.mode === "gemini" ? `Drafted by AI (${draft.model ?? "Gemini"})` : "Drafted by fixed rules (AI is off)"}</span>
+              <span className="chip">{draft.mode === "gemini" ? `Drafted by AI (${draft.model ?? "Gemini"})` : draft.busy ? "AI is busy right now · drafted by fixed rules" : "Drafted by fixed rules (AI is off)"}</span>
             </div>
             <label className="grid" style={{ gap: 6 }}><span className="note">Title</span><input className="input" maxLength={64} value={draft.title} onChange={(e) => set({ title: e.target.value })} /></label>
             <div className="row wrap">

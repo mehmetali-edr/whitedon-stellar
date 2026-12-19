@@ -16,6 +16,8 @@ export type AssistantReply = {
   zakat: boolean;
   mode: "gemini" | "rules";
   model?: string;
+  /** AI is set up but did not answer in time (busy or slow), so the rules answered. */
+  busy?: boolean;
 };
 
 const usd = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
@@ -140,7 +142,7 @@ export async function assist(text: string): Promise<AssistantReply> {
     .map((m) => `- id ${m.id}: ${m.title} (${CATEGORIES[m.category].label}, ${m.location}${m.urgent ? ", URGENT" : ""}${zakatEligible(m) ? ", ZAKAT-OK" : ""}) raised ${usd(p[m.id].raised)} of ${usd(m.goalUsd)}`)
     .join("\n");
   const r = await geminiJson(SYSTEM, [{ text: `Campaigns:\n${list}\n\nDonor says: "${text.slice(0, 500)}"` }], check, 12_000).catch(() => null);
-  if (!r) return fallback;
+  if (!r) return { ...fallback, busy: true };
   const budget = Math.min(10_000, r.data.budget_usd > 0 ? r.data.budget_usd : 50);
   const allocations = r.data.allocations
     .filter((a) => p[a.campaign_id]?.contractId && a.amount_usd >= 1 && (!zakat || zakatEligible(metaById(a.campaign_id)!)))

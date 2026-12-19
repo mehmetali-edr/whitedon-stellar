@@ -11,7 +11,8 @@ export async function GET() {
   const t = await treasury();
   if (!t) return Response.json({ configured: true, ...info, treasury: null });
   try {
-    const [bal, address, list] = await Promise.all([balances(t.walletId), stellarAddress(t.walletId), payouts(t.walletId).catch(() => [])]);
+    const [bal, address] = await Promise.all([balances(t.walletId), stellarAddress(t.walletId)]);
+    const list = await payouts(t.walletId, address).catch(() => []);
     return Response.json({ configured: true, ...info, treasury: t, address, balances: bal, payouts: list });
   } catch (e) {
     return Response.json({ configured: true, ...info, treasury: t, error: (e as Error).message });
