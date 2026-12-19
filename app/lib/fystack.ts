@@ -29,12 +29,15 @@ export function signHeaders(method: string, path: string, body: string, ts = Mat
 async function call<T>(method: "GET" | "POST", path: string, payload?: unknown, extra: Record<string, string> = {}): Promise<T> {
   const full = "/api/v1" + path;
   const body = payload === undefined ? "" : JSON.stringify(payload);
-  const r = await fetch(BASE + full, {
+  // The signed path is the path without the query string; if Fystack rejects that, retry with it.
+  const send = (signed: string) => fetch(BASE + full, {
     method,
-    headers: { "Content-Type": "application/json", ...signHeaders(method, full, body), ...extra },
+    headers: { "Content-Type": "application/json", ...signHeaders(method, signed, body), ...extra },
     body: body || undefined,
     cache: "no-store",
   });
+  let r = await send(full.split("?")[0]);
+  if (r.status === 401 && full.includes("?")) r = await send(full);
   const text = await r.text();
   let j: { data?: T; message?: string; error?: string } = {};
   try { j = JSON.parse(text); } catch { /* not JSON */ }
@@ -44,7 +47,19 @@ async function call<T>(method: "GET" | "POST", path: string, payload?: unknown, 
 
 export type Treasury = { walletId: string; name: string; createdAt: number };
 export type Balance = { assetId: string; symbol: string; network?: string; balance: string; onHold?: string; available?: string };
-export type Payout = { id: string; status: string; amount: string; asset: string; to: string; approvals?: { status: string }[]; tx?: string; at: number };
+export type Payout = { id: string; status: string; amount: string; asset: string; to: string; approvals?: { status: string }[]; tx?: string; at: number; threshold?: number };
+
+/** Reads a withdrawal from a Fystack answer, whether flat or under "withdrawal". */
+function withdrawalOf(raw: Record<string, unknown>) {
+  const w = ((raw.withdrawal ?? raw) as Record<string, unknown>) ?? {};
+  const tx = (w.transaction ?? {}) as Record<string, unknown>;
+  return {
+    id: String(w.id ?? w.withdrawal_id ?? raw.withdrawal_id ?? ""),
+    status: String(w.status ?? raw.status ?? ""),
+    approvals: (w.withdrawal_approvals ?? raw.withdrawal_approvals) as { status: string }[] | undefined,
+    tx: (tx.tx_hash ?? w.tx_hash) as string | undefined,
+  };
+}
 
 export const treasury = () => store.get<Treasury>(KEY);
 
@@ -73,33 +88,34 @@ export async function balances(walletId: string): Promise<Balance[]> {
   });
 }
 
-/** The wallet's Stellar address, if Fystack returns one (Stellar support is new; not yet documented). */
+/** The wallet's Stellar address (G…), wherever Fystack returns it: Stellar support is new and the
+ * docs do not name the field yet, so the wallet detail and deposit-address answers are scanned. */
 export async function stellarAddress(walletId: string): Promise<string | null> {
-  for (const t of ["stellar", "xlm"]) {
+  const find = (v: unknown) => (JSON.stringify(v ?? null).match(/\bG[A-Z2-7]{55}\b/) ?? [null])[0];
+  for (const p of [`/wallets/${walletId}`, `/wallets/${walletId}/deposit-address?address_type=stellar`, `/wallets/${walletId}/deposit-address?address_type=xlm`, `/wallets/${walletId}/addresses`]) {
     try {
-      const r = await call<{ address?: string }>("GET", `/wallets/${walletId}/deposit-address?address_type=${t}`);
-      if (r?.address && /^G[A-Z2-7]{55}$/.test(r.address)) return r.address;
-    } catch { /* try the next type */ }
+      const a = find(await call<unknown>("GET", p));
+      if (a) return a;
+    } catch { /* try the next one */ }
   }
   return null;
 }
 
-const PAYOUTS = "fystack-payouts";
-export const payouts = async () => (await store.get<Payout[]>(PAYOUTS)) ?? [];
-
-/** Asks Fystack to pay from the treasury. Above the auto-approval limit it waits for the approval group. */
-export async function requestPayout(walletId: string, assetId: string, amount: string, to: string, asset: string): Promise<Payout> {
-  const r = await call<{ id?: string; withdrawal_id?: string; status: string; withdrawal_approvals?: { status: string }[] }>(
-    "POST", `/wallets/${walletId}/request-withdrawal`, { asset_id: assetId, amount, recipient_address: to }, { "X-Idempotency-Key": randomUUID() });
-  const p: Payout = { id: String(r.withdrawal_id ?? r.id ?? ""), status: r.status, amount, asset, to, approvals: r.withdrawal_approvals, at: Date.now() };
-  await store.set(PAYOUTS, [p, ...(await payouts())].slice(0, 20));
-  return p;
+/** The treasury's latest payouts, straight from Fystack (the source of truth). */
+export async function payouts(walletId: string): Promise<Payout[]> {
+  const rows = await call<Record<string, unknown>[]>("GET", `/wallets/${walletId}/withdrawals?limit=5`);
+  return (Array.isArray(rows) ? rows : []).slice(0, 5).map((r) => {
+    const w = withdrawalOf(r);
+    const asset = (r.asset ?? {}) as Record<string, unknown>;
+    return { id: w.id, status: w.status, amount: String(r.amount ?? ""), asset: String(asset.symbol ?? ""), to: String(r.recipient_address ?? ""), approvals: w.approvals, tx: w.tx, at: Date.parse(String(r.created_at ?? "")) || 0, threshold: Number(((r.wallet ?? {}) as Record<string, unknown>).threshold ?? 0) || undefined };
+  });
 }
 
-export async function refreshPayout(walletId: string, p: Payout): Promise<Payout> {
-  if (!p.id || ["SUCCESS", "FAILED", "CANCELLED"].includes(p.status)) return p;
-  const r = await call<{ status: string; withdrawal_approvals?: { status: string }[]; transaction?: { tx_hash?: string } }>("GET", `/wallets/${walletId}/withdrawals/${p.id}`);
-  return { ...p, status: r.status, approvals: r.withdrawal_approvals ?? p.approvals, tx: r.transaction?.tx_hash ?? p.tx };
+/** Asks Fystack to pay from the treasury. Above the auto-approval limit it waits for the approval group. */
+export async function requestPayout(walletId: string, assetId: string, amount: string, to: string): Promise<{ id: string; status: string }> {
+  const w = withdrawalOf(await call<Record<string, unknown>>(
+    "POST", `/wallets/${walletId}/request-withdrawal`, { asset_id: assetId, amount, recipient_address: to }, { "X-Idempotency-Key": randomUUID() }));
+  return { id: w.id, status: w.status || "PENDING_APPROVAL" };
 }
 
 export const fystackInfo = () => ({ env: ENV, network: NETWORK, dashboard: DASHBOARD });

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { expert } from "@/lib/stellar";
 
 type Bal = { assetId: string; symbol: string; balance: string; onHold?: string; available?: string };
-type Payout = { id: string; status: string; amount: string; asset: string; to: string; approvals?: { status: string }[]; tx?: string; at: number };
+type Payout = { id: string; status: string; amount: string; asset: string; to: string; approvals?: { status: string }[]; tx?: string; at: number; threshold?: number };
 type Status = {
   configured: boolean; env: string; network: string; dashboard: string;
   treasury?: { walletId: string; name: string } | null; address?: string | null;
@@ -106,7 +106,7 @@ export default function FystackTreasury({ canAct }: { canAct: boolean }) {
                   <span>{p.amount} {p.asset} → <span className="mono">{short(p.to)}</span></span>
                   <span>
                     {STATUS[p.status] ?? p.status}
-                    {p.approvals?.length ? ` · ${p.approvals.filter((a) => a.status === "APPROVED").length}/${p.approvals.length} approvals` : ""}
+                    {p.approvals?.length ? ` · ${p.approvals.filter((a) => a.status === "APPROVED").length}/${p.approvals.length} approvals` : p.status === "PENDING_APPROVAL" && p.threshold ? ` · needs ${p.threshold} approval${p.threshold > 1 ? "s" : ""} in Fystack` : ""}
                     {p.tx && <> · <a className="x" href={expert("tx", p.tx)} target="_blank" rel="noreferrer">tx</a></>}
                   </span>
                 </div>
