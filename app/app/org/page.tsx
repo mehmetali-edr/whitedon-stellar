@@ -12,6 +12,7 @@ import { useInkind } from "@/lib/useInkind";
 import { applyOrg, useOrgs } from "@/lib/useOrgs";
 import { useStellarWallet } from "@/lib/useStellarWallet";
 import { $ } from "@/components/Escrow";
+import FystackTreasury from "@/components/FystackTreasury";
 
 const short = (a: string) => a.slice(0, 4) + "…" + a.slice(-4);
 const day = (iso?: string) => (iso ? iso.slice(0, 10) : "");
@@ -109,6 +110,8 @@ function OrgPanelInner() {
               <div><b>{$(byKind("Sadaqah") + byKind("Gift"))}</b><span className="note">sadaqah and gifts</span></div>
             </div>
           </div>
+
+          <FystackTreasury canAct={isCharity} />
 
           <div className="card pad grid" style={{ gap: 10 }}>
             <h2 style={{ fontSize: 19 }}>Campaigns and milestones</h2>

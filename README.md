@@ -357,6 +357,7 @@ signer and the memo hash before submitting them (`app/lib/proof.ts`).
 | **Stellar Wallets Kit** | `app/lib/useStellarWallet.ts`: Freighter, xBull, Albedo, Lobstr and others. Every action is signed by the user. |
 | **Stellar Asset Contracts** | Soroban uses TXAU (mock gold) and Circle testnet USDC through their SACs. |
 | **Horizon / Soroban RPC / stellar-sdk 17** | Balances, transaction simulation, event reading, charity-signed memo-hash records (evidence, in-kind receipts), and the testnet DEX swap for the demo faucet. |
+| **Fystack** (MPC wallets, sandbox) | `app/lib/fystack.ts`: the charity treasury card; HMAC-signed REST calls, server-side key, approvals stay in Fystack. |
 | **stellar-cli 30** | Build, deploy, tokens and smoke tests (`scripts/*.sh`). |
 
 ## Deployed on testnet
@@ -425,6 +426,32 @@ npm run dev                    # http://localhost:3500
     points those campaigns at fresh escrows and clears their log, evidence and parcels. Add
     `--env .env.live` (from `npx vercel env pull .env.live`) to reset the hosted store.
 - **Contract.** Run `cd contracts/zakat && cargo test` (11 tests: hawl rules per madhhab, a madhhab change mid-year, niyyah, double payment in one year, the user's own signature on every call, bad and overflowing amounts, and that a failed payment changes nothing). `cargo clippy --all-targets` is clean. Deploy with `bash scripts/deploy-zakat.sh`.
+
+## Charity treasury (Fystack MPC)
+
+The charity panel has a **Charity treasury** card backed by [Fystack](https://fystack.io) MPC wallets
+(Stellar testnet in the Fystack sandbox).
+
+- **What it holds.** The charity's own operating funds: general gifts and reserves. Campaign money is
+  never here; it stays in the Trustless Work escrows until a release pays the supplier directly.
+- **No single key.** The wallet is an MPC wallet: the key is split between parties and never exists in
+  one place. WhiteDon's server holds only an API key that can *request* a payout; it cannot approve one.
+- **Approval policy.** The charity sets an approval group (members and threshold) and an auto-approval
+  limit in the Fystack dashboard. A payout above the limit shows "waiting for approvals", with the
+  count, until the group signs off in Fystack; the card then links the Stellar transaction.
+- **Setup.** Sign up at the Fystack sandbox, create an API key, and set `FYSTACK_API_KEY`,
+  `FYSTACK_API_SECRET`, `FYSTACK_WORKSPACE_ID` (and `FYSTACK_ENV=sandbox`) on the server. The
+  signed-in charity then clicks "Create the MPC treasury wallet". Without the keys the card says
+  "Not configured yet" and nothing else changes.
+
+## Roadmap
+
+- **Local-currency supplier payouts with Gaian.** Many suppliers in Southeast Asia want to be paid in
+  local money. Once Stellar and sandbox access are available, a released USDC milestone could settle
+  to the supplier's bank account in VND, PHP, THB, IDR or MYR, with the conversion receipt added to
+  the milestone's evidence.
+- **Fystack approvals end to end.** Read the approval group's members and threshold from the Fystack
+  API and show them on the card (today the policy is read in the Fystack dashboard).
 
 ## Honest limits
 
