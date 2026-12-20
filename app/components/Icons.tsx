@@ -22,10 +22,11 @@ export const IconMoon = () => (
 export const IconSun = () => (
   <svg viewBox="0 0 24 24" width="19" height="19" {...P}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
 );
+/** The WhiteDon mark: a heartbeat line that draws the W and runs into an open ring (same as public/logo.svg). */
 export const LogoMark = ({ size = 20 }: { size?: number }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="#b4592a" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 13c3-1 5-4 6-8 1 3 3 5 6 5-1 5-5 9-10 9" />
-    <path d="M14 10c2 0 4 1 6 3-3 0-5 1-6 4" />
+  <svg viewBox="0 0 100 100" width={size} height={size} fill="none" stroke="#E9762B" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M10.87 58.32 A40 40 0 1 0 10.87 41.68" />
+    <path d="M2 52 H27 L35 33 L43 68 L50 42 L57 68 L65 33 L73 52 H84" />
   </svg>
 );
 export const IconMoonStar = () => (

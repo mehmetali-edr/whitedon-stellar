@@ -271,3 +271,7 @@ a.wm-item { display: block; text-decoration: none; }
   .search-wrap { order: 9; flex-basis: 100%; max-width: none; }
   .search-wrap .search { display: flex; padding: 8px 12px; }
 }
+
+/* WhiteDon mark (heartbeat W in an open ring) on a dark tile */
+.brand-mark { background: #1A1210 !important; box-shadow: 0 0 0 1px rgba(233, 118, 43, 0.25), 0 6px 18px rgba(233, 118, 43, 0.25) !important; }
+.brand-mark svg { stroke: #E9762B; }
