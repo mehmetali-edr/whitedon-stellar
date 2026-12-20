@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { TransactionBuilder } from "@stellar/stellar-sdk";
 import { PASSPHRASE } from "@/lib/stellar";
-import { addLog, escrowIds, send, twError } from "@/lib/tw";
+import { addLog, escrowIds, invalidateEscrow, send, twError } from "@/lib/tw";
 import { update } from "@/lib/store";
 
 type LogIn = { action?: string; contractId?: string; actor?: string; amount?: number; index?: number; reason?: string };
@@ -35,6 +35,7 @@ export async function POST(req: Request) {
         index: typeof log.index === "number" ? log.index : undefined,
         reason: typeof log.reason === "string" ? log.reason.slice(0, 300) : undefined,
       });
+      invalidateEscrow(log.contractId);
     }
     if (Number.isInteger(closeCampaign)) await update<Record<string, number>>("closed", {}, (m) => void (m[String(closeCampaign)] = Math.floor(Date.now() / 1000)));
     return NextResponse.json({ ...r, txHash });

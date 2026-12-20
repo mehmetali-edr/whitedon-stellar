@@ -4,13 +4,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Aurora, Manifesto } from "./Motion";
 import {
-  IconMoonStar, IconHeart, IconHome, IconLedger, IconMoon, IconSearch, IconShield, IconSun, LogoMark,
+  IconMoonStar, IconHeart, IconHome, IconLedger, IconMoon, IconShield, IconSun, LogoMark,
   IconWallet, IconPen, IconPlay, IconMedal, IconSpark, IconBox, IconDepot, IconRoute, IconFileCheck, IconBuilding, IconCart,
 } from "./Icons";
 import { useSession } from "@/lib/useSession";
 import DonationAssistant from "./DonationAssistant";
 import { StampHost } from "./Stamp";
 import HeaderWallet from "./HeaderWallet";
+import SearchBox from "./SearchBox";
 
 // The sidebar keeps a few main entries (Zakat and the zakat wallet stay two entries of their own).
 // Pages that belong together share one entry and get a tab strip at the top (SECTIONS); everything
@@ -104,12 +105,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           <Link href="/" className="brand-mobile">
             <span className="brand-mark" style={{ width: 30, height: 30 }}><LogoMark size={17} /></span> WhiteDon
           </Link>
-          <label className="search">
-            <IconSearch />
-            <input placeholder="Search campaigns, receipts or invoices" onKeyDown={(e) => {
-              if (e.key === "Enter") location.href = "/ledger?q=" + encodeURIComponent((e.target as HTMLInputElement).value);
-            }} />
-          </label>
+          <SearchBox />
           <div className="top-actions">
             <Link href="/impact" className="chip brand" title="Your gifts and receipts">My donations</Link>
             <HeaderWallet />

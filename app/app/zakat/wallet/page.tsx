@@ -9,7 +9,8 @@ import {
   MADHHABS, NISAB_GOLD_G, SILVER_NISAB_G, SCFG, USDC, ZAKAT_ID, a, expert, toUnits,
   type Madhhab, type SplitIn,
 } from "@/lib/stellar";
-import { addDemoTrustlines, invoke, useStellarWallet } from "@/lib/useStellarWallet";
+import { invoke, useStellarWallet } from "@/lib/useStellarWallet";
+import { loadDemoBalance } from "@/lib/demoFunds";
 import type { GoldPrice, WalletView } from "@/lib/stellarServer";
 import { useCampaigns } from "@/lib/useCampaigns";
 
@@ -136,15 +137,8 @@ export default function ZakatWallet() {
 
   const fund = () =>
     run("fund", async () => {
-      const call = () => fetch("/api/stellar/faucet", { method: "POST", body: JSON.stringify({ address }) }).then((r) => r.json());
-      let r = await call();
-      if (r.error) throw new Error(r.error);
-      if (r.step === "trust") {
-        await addDemoTrustlines();
-        r = await call();
-        if (r.error) throw new Error(r.error);
-      }
-      return r.txs?.[0] ? { hash: r.txs[0] } : undefined;
+      const h = await loadDemoBalance();
+      return h ? { hash: h } : undefined;
     }, "Your wallet received test XLM, 100 g of mock gold (TXAU) and 400 test USDC.");
 
   const startHawl = () =>
@@ -197,8 +191,7 @@ export default function ZakatWallet() {
           <span className="eyebrow">Zakat wallet · Stellar</span>
           <h1 style={{ fontSize: 30 }}>Has your gold reached nisab, is the hawl complete, and how much is due?</h1>
           <p className="muted" style={{ margin: "8px 0 0", maxWidth: 700 }}>
-            The gold price comes live from the Reflector oracle; the hawl and your receipts are kept in a Soroban contract.
-            You pay from your own wallet with one signature after confirming your niyyah; the money goes straight into the campaigns' escrows.
+            Live gold price, your hawl on a Soroban contract, and zakat paid from your own wallet with one signature.
           </p>
         </div>
       </div>
@@ -302,7 +295,7 @@ export default function ZakatWallet() {
                       {mine ? <button className="btn ghost sm" onClick={() => { setDemo(false); setOutside(mine.outside); setDebts(mine.debts); }}>Use my assets (calculator)</button> : <Link className="btn ghost sm" href="/zakat#calculator">Use my assets (calculator) →</Link>}
                       {silverNisab > 0 && <button className="btn sm" onClick={useDemoWealth}>Try with demo wealth</button>}
                     </div>
-                    <div className="note">The calculator brings your declared assets (gold, cash, savings…) here. Demo wealth fills in labelled test numbers on the silver nisab (about $25 of zakat).</div>
+                    <div className="note">Bring your assets from the calculator, or try labelled demo numbers.</div>
                   </div>
                 )}
                 {!hawl && !address && <span className="note">Connect your wallet to start a hawl.</span>}
@@ -321,7 +314,7 @@ export default function ZakatWallet() {
           </div>
 
           <h3 style={{ fontSize: 18 }}>5. Suggested split</h3>
-          <div className="note">The suggestion is a simple rule, not an AI decision: among zakat-eligible campaigns, urgent ones get 3 shares and others 2. Change it as you like.</div>
+          <div className="note">A simple split: urgent campaigns get a bit more. Change it as you like.</div>
           {eligible.map((m) => (
             <div key={m.id} className="row between" style={{ gap: 8 }}>
               <Link href={`/campaign/${m.slug}`} className="x" style={{ flex: 1 }}>{CATEGORIES[m.category].icon} {m.title}{m.urgent ? " · urgent" : ""}</Link>

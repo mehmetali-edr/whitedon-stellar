@@ -58,7 +58,7 @@ function MsgBox({ msg }: { msg: Msg }) {
   if (!msg) return null;
   return (
     <div className={`verdict ${msg.ok ? "fair" : "hold"}`}>
-      {msg.text} {msg.tx && <a className="x verify" href={expert("tx", msg.tx)} target="_blank" rel="noreferrer">✓ Verify on chain</a>}
+      {msg.text} {msg.tx && <a className="x verify" href={expert("tx", msg.tx)} target="_blank" rel="noreferrer">✓ Verify on chain</a>} {msg.ok && msg.tx && <Link className="x" href="/impact">My donations →</Link>}
     </div>
   );
 }
@@ -163,13 +163,14 @@ export function DonateBox({ c, title, verified = true }: { c: CampaignStellar; t
         <>
         <WalletBar />
         <button className="btn" disabled={disabled || !!busy}
-          onClick={() => run("fund", () => twAct({ action: "fund", contractId: c.contractId!, signer: address, amount }), `Thank you! ${$(amount)} went straight into the "${title}" escrow. Nobody can spend it before a delivery is approved.`)}>
+          onClick={() => run("fund", () => twAct({ action: "fund", contractId: c.contractId!, signer: address, amount }), `Thank you! ${$(amount)} is in the "${title}" escrow. It shows on My donations.`)}>
           {busy ? "Waiting for your wallet signature…" : `Donate ${$(amount)} (one signature)`}
         </button>
+        {c.contractId && <div className="note" style={{ fontSize: 12 }}>Your wallet may show a contract notice: it is this campaign&apos;s Trustless Work escrow <a className="x mono" href={expert("contract", c.contractId)} target="_blank" rel="noreferrer">{short(c.contractId)}</a>, public on stellar.expert. Safe to sign on testnet.</div>}
         </>
       )}
       <MsgBox msg={msg} />
-      <div className="note">🔒 Your gift waits in escrow. For each delivery the charity uploads the invoice and a delivery photo, the approver and a separate release signer sign with their own wallets, and only then is the supplier paid. Platform fee 0%. Testnet: no real money.</div>
+      <div className="note">🔒 Your gift waits in escrow until a delivery is proven and two people sign. Fee 0%. Testnet: no real money.</div>
       {address && ready && !needsFunds && <div className="note" style={{ fontSize: 12 }}>Wallet balance: {$(ready.usdc ?? 0)} test USDC.</div>}
     </div>
   );

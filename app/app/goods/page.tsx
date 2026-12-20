@@ -25,8 +25,7 @@ export default function Goods() {
           <span className="eyebrow">In-kind giving</span>
           <h1 style={{ fontSize: 30 }}>Give a blanket, not just a dollar</h1>
           <p className="muted" style={{ margin: "8px 0 0", maxWidth: 680 }}>
-            See what each campaign still needs, pledge from your wallet, ship the parcel, and get a receipt the charity signs on Stellar when it arrives.
-            The auditor warns before you send more than is needed and moves any surplus on to a campaign that still needs it.
+            Pick what a campaign needs, pledge from your wallet, ship it, get a receipt on Stellar.
           </p>
         </div>
       </div>

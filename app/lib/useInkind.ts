@@ -2,7 +2,7 @@
 // One shared poller for /api/inkind (need lists + shipments) and the action helpers.
 import { useSyncExternalStore } from "react";
 import type { Need, Shipment } from "./inkindTypes";
-import { getAddress, signOnly } from "./useStellarWallet";
+import { getAddress, signConsent, signOnly } from "./useStellarWallet";
 
 export type PublicShipment = Omit<Shipment, "donor"> & { donorTag: string; mine: boolean };
 export type InkindView = { needs: Need[]; shipments: PublicShipment[] };
@@ -47,10 +47,23 @@ async function post<T>(body: Record<string, unknown>): Promise<T> {
 }
 
 /** Donor actions, tied to the connected wallet's address. */
+const CONSENT: Record<string, [string, (b: Record<string, unknown>) => string]> = {
+  pledge: ["Pledge goods", (b) => `I will send ${b.qty} x ${b.item} to campaign ${b.campaign}.`],
+  ship: ["Mark parcel shipped", (b) => `Parcel ${b.code} is on its way.`],
+};
+
+/** Donor actions: the wallet connects if needed and confirms the action with a signature first. */
 export async function inkindAction<T = Record<string, unknown>>(body: Record<string, unknown>): Promise<T> {
-  const address = getAddress();
+  const c = CONSENT[String(body.action)];
+  let address = getAddress();
+  let consent: unknown;
+  if (c) {
+    const s = await signConsent(c[0], c[1](body));
+    address = s.address;
+    consent = s;
+  }
   if (!address) throw new Error("Connect your wallet first.");
-  const j = await post<T>({ address, ...body });
+  const j = await post<T>({ address, consent, ...body });
   await load();
   return j;
 }

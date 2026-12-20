@@ -1,7 +1,7 @@
 "use client";
 // Gets a wallet ready to give on testnet: account (friendbot), the test USDC trustline (one
 // signature in the donor's own wallet) and a demo balance. Shared by every donate button.
-import { addDemoTrustlines } from "./useStellarWallet";
+import { addDemoTrustlines, signConsent } from "./useStellarWallet";
 
 export type Readiness = { exists: boolean; usdc: number | null; xlm: number };
 
@@ -11,9 +11,11 @@ export async function readiness(address: string): Promise<Readiness> {
   return { exists: !!w?.exists, usdc: w?.usdc ?? null, xlm: w?.xlm ?? 0 };
 }
 
-/** Friendbot + trustline (signed by the donor) + test USDC. Returns the faucet's first tx hash. */
-export async function loadDemoBalance(address: string) {
-  const call = () => fetch("/api/stellar/faucet", { method: "POST", body: JSON.stringify({ address }) }).then((r) => r.json());
+/** Wallet confirmation, then friendbot + trustline (signed by the donor) + test USDC. Returns the faucet's first tx hash. */
+export async function loadDemoBalance(_address?: string) {
+  const consent = await signConsent("Get free test funds", "Send test XLM, mock gold and test USDC to this wallet.");
+  const address = consent.address;
+  const call = () => fetch("/api/stellar/faucet", { method: "POST", body: JSON.stringify({ address, consent }) }).then((r) => r.json());
   let r = await call();
   if (r.error) throw new Error(r.error);
   if (r.step === "trust") {

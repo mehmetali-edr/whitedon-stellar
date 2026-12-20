@@ -14,6 +14,7 @@ import { VERIFIER } from "./orgTypes";
 import { PASSPHRASE } from "./stellar";
 import { SUPPLIERS } from "./suppliers";
 import { NO_ROLES, SIGNER_LABEL, parseSiws, siwsMessage, type Roles } from "./siws";
+import { CONSENT_DATA, CONSENT_MINUTES } from "./consent";
 
 const COOKIE = "wd_session";
 const SESSION_HOURS = 8;
@@ -158,3 +159,31 @@ export async function requireRole(req: Request, need: Need): Promise<Response | 
 }
 
 export const signerLabel = (k: string) => SIGNER_LABEL[k] ?? k;
+
+/** Checks a wallet consent (see lib/consent.ts) for this address and action. Throws with a plain reason. */
+export function verifyConsent(address: string, action: string, c: unknown) {
+  const x = (c ?? {}) as { message?: unknown; signature?: unknown; signedXdr?: unknown };
+  const message = typeof x.message === "string" ? x.message : "";
+  if (!message) throw new Error("Please confirm this in your wallet first.");
+  const lines = message.split("\n");
+  const when = Date.parse((lines.find((l) => l.startsWith("Time: ")) ?? "").slice(6));
+  if (lines[0] !== `WhiteDon: ${action}` || !lines.includes(`Wallet: ${address}`) || !(Math.abs(Date.now() - when) < CONSENT_MINUTES * 60_000))
+    throw new Error("The wallet confirmation does not match this request. Try again.");
+  if (typeof x.signature === "string") {
+    const sig = decodeSig(x.signature);
+    if (sig && messageSigOk(address, message, sig)) return;
+  }
+  if (typeof x.signedXdr === "string") {
+    try {
+      const tx = TransactionBuilder.fromXDR(x.signedXdr, PASSPHRASE) as Transaction;
+      const op = tx.operations[0];
+      const digest = createHash("sha256").update(message, "utf8").digest("hex").slice(0, 64);
+      if (tx.source === address && op?.type === "manageData" && op.name === CONSENT_DATA && Buffer.from(op.value ?? []).toString("utf8") === digest) {
+        const kp = Keypair.fromPublicKey(address);
+        const ok = (tx.signatures as unknown as { signature: unknown }[]).some((s) => { try { return kp.verify(tx.hash(), Buffer.from(((s.signature as { value?: Uint8Array })?.value ?? s.signature) as Uint8Array)); } catch { return false; } });
+        if (ok) return;
+      }
+    } catch {}
+  }
+  throw new Error("The wallet signature does not match this wallet.");
+}

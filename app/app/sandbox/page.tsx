@@ -26,9 +26,7 @@ export default function SandboxPage() {
           <span className="eyebrow">Role sandbox</span>
           <h1 style={{ fontSize: 30 }}>Play the whole story, one role at a time</h1>
           <p className="muted" style={{ margin: "8px 0 0", maxWidth: 720 }}>
-            The live campaigns&apos; roles belong to real accounts, so their pages open only to those wallets (Sign in with Stellar). Here your browser
-            makes a test key for every role and a $10 Trustless Work escrow of its own. Pick the role marked ● and sign its step: each transaction
-            is real, on Stellar testnet, and links to the public ledger.
+            Your browser plays every role on a real $10 testnet escrow. Sign each step and see it on Stellar.
           </p>
         </div>
       </div>

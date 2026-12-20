@@ -51,9 +51,7 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
               <WalletLine />
             </div>
             <p className="note" style={{ margin: 0 }}>
-              Each milestone is one supplier delivery. The charity uploads the invoice (PDF) and a delivery photo, and the files' hashes are written to Stellar.
-              The auditor checks the invoice with clear rules and flags problems with reasons. Money leaves only when the independent approver approves and a separate release signer releases it (two different people, each with their own wallet).
-              If something is wrong, a dispute is opened and an independent resolver decides.
+              One milestone = one delivery. Paid only after the invoice, a photo and two signatures.
             </p>
             {c && <Milestones c={c} />}
           </div>
@@ -68,7 +66,7 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
               <div className="row between"><span>Release signer (releases the money after approval)</span><a className="x mono" href={expert("account", s.roles.releaseSigner)} target="_blank" rel="noreferrer">{short(s.roles.releaseSigner)}</a></div>
               <div className="row between"><span>Independent resolver (settles disputes, refunds on close)</span><a className="x mono" href={expert("account", s.roles.disputeResolver)} target="_blank" rel="noreferrer">{short(s.roles.disputeResolver)}</a></div>
               <div className="row between"><span>Auditor (only flags; cannot move money)</span><span className="note">no role</span></div>
-              <div className="note">Every payment needs two different people to sign: first the approver, then the release signer. The roles are written into the escrow contract; WhiteDon never signs for anyone.</div>
+              <div className="note">Two different people sign every payment. WhiteDon never signs for anyone.</div>
             </div>
           )}
         </div>

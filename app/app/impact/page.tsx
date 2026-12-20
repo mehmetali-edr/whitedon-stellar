@@ -5,7 +5,9 @@ import Link from "next/link";
 import { metaById } from "@/lib/catalog";
 import { expert, MADHHABS, ZAKAT_ID, type ZakatReceipt } from "@/lib/stellar";
 import { downloadReceipt } from "@/lib/receiptPdf";
-import { useCampaigns } from "@/lib/useCampaigns";
+import { localGifts, useCampaigns } from "@/lib/useCampaigns";
+import { useInkind } from "@/lib/useInkind";
+import { ShipmentCard } from "@/components/Inkind";
 import { useStellarWallet } from "@/lib/useStellarWallet";
 import { BadgeStrip } from "@/components/Badges";
 import { progress, unix, usdFmt } from "@/lib/activity";
@@ -21,7 +23,16 @@ export default function Impact() {
     if (!address) return;
     fetch("/api/stellar/wallet?address=" + address).then((r) => r.json()).then((j) => { setReceipts(j.wallet?.receipts ?? []); const m = j.wallet?.hawl?.madhhab; setMadhhab(typeof m === "number" ? MADHHABS[m]?.label : undefined); }).catch(() => {});
   }, [address]);
-  const mine = (s?.campaigns ?? []).flatMap((c) => (c.escrow?.deposits ?? []).filter((d) => d.from === address).map((d) => ({ c, d })));
+  const goods = useInkind();
+  const myGoods = address ? (goods?.shipments ?? []).filter((x) => x.mine) : [];
+  const fromChain = (s?.campaigns ?? []).flatMap((c) => (c.escrow?.deposits ?? []).filter((d) => d.from === address).map((d) => ({ c, d })));
+  const seen = new Set(fromChain.map((m) => m.d.tx));
+  // gifts made from this browser show at once; the chain-backed list catches up within seconds
+  const pending = localGifts(address).filter((g) => !seen.has(g.tx)).flatMap((g) => {
+    const c = (s?.campaigns ?? []).find((x) => x.contractId === g.contractId);
+    return c ? [{ c, d: { from: g.from, amount: g.amount, tx: g.tx, at: g.at, kind: undefined as "zakat" | "sadaqah" | undefined } }] : [];
+  });
+  const mine = [...pending, ...fromChain].sort((x, y) => Date.parse(y.d.at ?? "") - Date.parse(x.d.at ?? ""));
   const total = mine.reduce((x, m) => x + m.d.amount, 0) + receipts.reduce((x, r) => x + r.zakat + r.sadaqah, 0);
   return (
     <>
@@ -29,7 +40,7 @@ export default function Impact() {
         <div>
           <span className="eyebrow">Impact</span>
           <h1 style={{ fontSize: 30 }}>Where is every dollar?</h1>
-          <p className="muted" style={{ margin: "8px 0 0", maxWidth: 680 }}>Everything given through WhiteDon, what is still held in escrow, what was paid to suppliers and what was settled after a dispute. Each number links to Stellar.</p>
+          <p className="muted" style={{ margin: "8px 0 0", maxWidth: 680 }}>What was given, what waits in escrow, what was paid. Each number links to Stellar.</p>
         </div>
       </div>
       <PublicImpact />
@@ -37,7 +48,7 @@ export default function Impact() {
         <div>
           <span className="eyebrow">My donations</span>
           <h2 style={{ fontSize: 22 }}>Your gifts and zakat receipts</h2>
-          <p className="muted" style={{ margin: "6px 0 0", maxWidth: 680 }}>Your zakat receipts are read from the zakat contract and each campaign's progress from its escrow.</p>
+          <p className="muted" style={{ margin: "6px 0 0", maxWidth: 680 }}>Read from Stellar.</p>
         </div>
       </div>
       {!address ? (
@@ -58,7 +69,12 @@ export default function Impact() {
                 <div className="note">{c.escrow?.milestones.filter((m) => m.released).length ?? 0}/{c.plan.length} deliveries paid{c.closedAt ? " · campaign closed, the rest was refunded" : ""}</div>
               </div>
             ))}
-            {!mine.length && <div className="note">No campaign gifts from this wallet.</div>}
+            {!mine.length && <div className="note">No campaign gifts from this wallet yet. <Link className="x" href="/#campaigns">Pick a campaign →</Link></div>}
+          </div>
+          <div className="card pad grid" style={{ marginTop: 16, gap: 10 }}>
+            <h3 style={{ fontSize: 16 }}>Your goods</h3>
+            {myGoods.map((x) => <ShipmentCard key={x.code} s={x} />)}
+            {!myGoods.length && <div className="note">No goods pledged from this wallet. <Link className="x" href="/goods">Give goods →</Link></div>}
           </div>
           <div className="card pad" style={{ marginTop: 16 }}>
             <h3 style={{ fontSize: 16, marginBottom: 6 }}>Your zakat receipts</h3>

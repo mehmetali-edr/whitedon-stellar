@@ -45,8 +45,7 @@ export default function Home() {
           <span className="cine-eyebrow">Together, in the open</span>
           <h1>Give once. <em>See where it went.</em></h1>
           <p>
-            Your gift waits in a Trustless Work escrow contract on Stellar; nobody, WhiteDon included, can touch it alone.
-            A supplier is paid only after the invoice and a delivery photo are uploaded, an independent approver approves, and a separate release signer releases the payment.
+            Your gift waits in an escrow on Stellar. The supplier is paid only after proof of delivery and two signatures.
           </p>
           <div className="row wrap" style={{ gap: 14 }}>
             <Link href={`/campaign/${urgent.slug}`} className="btn gold"><span aria-hidden>♥</span> Donate now →</Link>
@@ -123,7 +122,7 @@ export default function Home() {
               <span className={`chip ${lastAudit.e.audit!.score >= 40 ? "bad" : "ok"}`} style={{ justifySelf: "start" }}>Risk {lastAudit.e.audit!.score}/100</span>
             </>
           ) : (
-            <div className="note">Each invoice is checked against market prices, the supplier register, the tax number, reused invoice numbers and the milestone amount. The auditor cannot stop money; it shows its reasons to the approver.</div>
+            <div className="note">Every invoice is checked before payment. The auditor only flags; people decide.</div>
           )}
         </Link>
       </div>

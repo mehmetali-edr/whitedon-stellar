@@ -63,6 +63,26 @@ export async function twAct(body: Record<string, unknown> & { action: string; co
   const signedXdr = await signOnly(b.unsignedXdr);
   const s = await fetch("/api/tw/send", { method: "POST", body: JSON.stringify({ signedXdr, ...extra, log: { action: body.action, contractId: body.contractId, actor: body.signer, amount: body.amount, index: body.index, reason: body.reason } }) }).then((r) => r.json());
   if (s.error) throw new Error(s.error);
+  if (body.action === "fund" && typeof body.amount === "number") rememberGift({ contractId: body.contractId, from: body.signer, amount: body.amount, tx: s.txHash, at: new Date().toISOString() });
   await load();
   return { hash: s.txHash as string };
+}
+
+/** Gifts made from this browser, shown on My donations at once (the chain-backed list catches up within seconds). */
+export type LocalGift = { contractId: string; from: string; amount: number; tx: string; at: string };
+const GIFTS = "whitedon-my-gifts";
+export function localGifts(address: string | null): LocalGift[] {
+  if (!address || typeof localStorage === "undefined") return [];
+  try {
+    return (JSON.parse(localStorage.getItem(GIFTS) ?? "[]") as LocalGift[]).filter((g) => g.from === address);
+  } catch {
+    return [];
+  }
+}
+function rememberGift(g: LocalGift) {
+  try {
+    const all = JSON.parse(localStorage.getItem(GIFTS) ?? "[]") as LocalGift[];
+    if (!all.some((x) => x.tx === g.tx)) all.push(g);
+    localStorage.setItem(GIFTS, JSON.stringify(all.slice(-50)));
+  } catch {}
 }
