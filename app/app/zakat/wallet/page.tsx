@@ -9,7 +9,8 @@ import {
   MADHHABS, NISAB_GOLD_G, SILVER_NISAB_G, SCFG, USDC, ZAKAT_ID, a, expert, toUnits,
   type Madhhab, type SplitIn,
 } from "@/lib/stellar";
-import { addDemoTrustlines, invoke, useStellarWallet } from "@/lib/useStellarWallet";
+import { invoke, useStellarWallet } from "@/lib/useStellarWallet";
+import { loadDemoBalance } from "@/lib/demoFunds";
 import type { GoldPrice, WalletView } from "@/lib/stellarServer";
 import { useCampaigns } from "@/lib/useCampaigns";
 
@@ -136,15 +137,8 @@ export default function ZakatWallet() {
 
   const fund = () =>
     run("fund", async () => {
-      const call = () => fetch("/api/stellar/faucet", { method: "POST", body: JSON.stringify({ address }) }).then((r) => r.json());
-      let r = await call();
-      if (r.error) throw new Error(r.error);
-      if (r.step === "trust") {
-        await addDemoTrustlines();
-        r = await call();
-        if (r.error) throw new Error(r.error);
-      }
-      return r.txs?.[0] ? { hash: r.txs[0] } : undefined;
+      const h = await loadDemoBalance();
+      return h ? { hash: h } : undefined;
     }, "Your wallet received test XLM, 100 g of mock gold (TXAU) and 400 test USDC.");
 
   const startHawl = () =>

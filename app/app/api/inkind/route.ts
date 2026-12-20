@@ -3,6 +3,7 @@
 // *-build returns the unsigned tx, then the signed tx is sent back).
 import { StrKey } from "@stellar/stellar-sdk";
 import { limited } from "@/lib/ratelimit";
+import { verifyConsent } from "@/lib/auth";
 import { alternatives, checkPledge, markShipped, pledge, readInkind, receive, receiveXdr, redirectSurplus, redirectXdr } from "@/lib/inkind";
 
 export const dynamic = "force-dynamic";
@@ -34,9 +35,11 @@ export async function POST(req: Request) {
         return Response.json({ alts: alternatives(await readInkind(), String(b.item), Number(b.campaign)) });
       case "pledge":
         if (!validAddr(b.address)) return Response.json({ error: "Connect your wallet first." }, { status: 400 });
+        verifyConsent(b.address, "Pledge goods", b.consent);
         return Response.json({ shipment: strip(await pledge(b.address, Number(b.campaign), String(b.item), Number(b.qty))) });
       case "ship":
         if (!validAddr(b.address)) return Response.json({ error: "Connect your wallet first." }, { status: 400 });
+        verifyConsent(b.address, "Mark parcel shipped", b.consent);
         return Response.json({ shipment: strip(await markShipped(b.address, String(b.code), String(b.tracking ?? ""))) });
       case "receive-build":
         if (!validAddr(b.signer)) return Response.json({ error: "Connect the charity's wallet." }, { status: 400 });

@@ -172,3 +172,33 @@ export async function signMessageInWallet(message: string): Promise<string | nul
     throw e;
   }
 }
+
+/** The connected address; opens the Connect wallet window first when none is connected (then the action carries on). */
+export async function ensureWallet(): Promise<string> {
+  if (address) return address;
+  const saved = typeof localStorage !== "undefined" ? localStorage.getItem(SAVE) : null;
+  if (saved) {
+    address = saved;
+    emit();
+    return saved;
+  }
+  const a = await connectWallet();
+  if (!a) throw new Error("Connect your wallet first.");
+  return a;
+}
+
+/** Asks the wallet to confirm an action that moves no funds (a message signature; a never-submitted transaction for wallets that cannot sign messages). */
+export async function signConsent(action: string, detail: string): Promise<import("./consent").Consent & { address: string }> {
+  const who = await ensureWallet();
+  const { consentMessage, CONSENT_DATA } = await import("./consent");
+  const message = consentMessage(action, who, detail);
+  const signature = await signMessageInWallet(message);
+  if (signature) return { address: who, message, signature };
+  const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(message)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const { Account } = await import("@stellar/stellar-sdk");
+  const tx = new TransactionBuilder(new Account(who, "-1"), { fee: "100", networkPassphrase: PASSPHRASE })
+    .addOperation(Operation.manageData({ name: CONSENT_DATA, value: digest }))
+    .setTimeout(600)
+    .build();
+  return { address: who, message, signedXdr: await signOnly(tx.toXDR()) };
+}

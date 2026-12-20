@@ -48,7 +48,7 @@ type Check = { ok: boolean; left: number; note: string; alts: { campaign: number
 
 export function PledgeBox({ campaign: initial, item: initialItem }: { campaign: number; item?: string }) {
   const data = useInkind();
-  const { address, connect } = useStellarWallet();
+  const { address } = useStellarWallet();
   const [campaign, setCampaign] = useState(initial);
   const needs = useMemo(() => data?.needs.filter((n) => n.campaign === campaign) ?? [], [data, campaign]);
   const [item, setItem] = useState(initialItem ?? "");
@@ -130,15 +130,11 @@ export function PledgeBox({ campaign: initial, item: initialItem }: { campaign: 
         </div>
       )}
       {campaign !== initial && <div className="note">The parcel will go to <b>{ctitle(campaign)}</b>.</div>}
-      {!address ? (
-        <button className="btn" onClick={() => connect().catch(() => {})}>Connect wallet to pledge</button>
-      ) : (
-        <button className="btn" disabled={busy || !check?.ok} onClick={() => send()}>
-          {busy ? "Preparing…" : `I'll send ${qty} × ${item || "items"}`}
-        </button>
-      )}
+      <button className="btn" disabled={busy || !check?.ok} onClick={() => send()}>
+        {busy ? "Confirm in your wallet…" : !address ? `Connect wallet & pledge ${qty} × ${item || "items"}` : `I'll send ${qty} × ${item || "items"} (wallet confirms)`}
+      </button>
       {err && <div className="verdict hold">{err}</div>}
-      <div className="note" style={{ fontSize: 12 }}>You get a shipping code to write on the parcel. Your pledge is tied to your wallet address; when the depot signs for it, the receipt shows up here with a Stellar link.</div>
+      <div className="note" style={{ fontSize: 12 }}>Your wallet signs the pledge (free, no funds move). You get a shipping code for the parcel.</div>
     </div>
   );
 }

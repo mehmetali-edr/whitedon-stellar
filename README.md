@@ -4,6 +4,22 @@
 
 *Built on Stellar: Soroban, Trustless Work and Reflector.*
 
+<p align="center">
+  <a href="https://stellar.expert/explorer/testnet"><img alt="network: Stellar testnet" src="https://img.shields.io/badge/network-Stellar%20testnet-7D00FF?style=flat-square&logo=stellar&logoColor=white"></a>
+  <img alt="contracts: Soroban / Rust" src="https://img.shields.io/badge/contracts-Soroban%20%2F%20Rust-B7410E?style=flat-square&logo=rust&logoColor=white">
+  <img alt="app: Next.js 16" src="https://img.shields.io/badge/app-Next.js%2016-000000?style=flat-square&logo=nextdotjs&logoColor=white">
+  <img alt="language: TypeScript" src="https://img.shields.io/badge/language-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white">
+  <a href="https://trustlesswork.com"><img alt="escrow: Trustless Work" src="https://img.shields.io/badge/escrow-Trustless%20Work-0E7C66?style=flat-square"></a>
+  <img alt="oracle: Reflector" src="https://img.shields.io/badge/oracle-Reflector-2B5DD6?style=flat-square">
+  <img alt="treasury: Fystack MPC" src="https://img.shields.io/badge/treasury-Fystack%20MPC-1F2937?style=flat-square">
+  <img alt="AI: Gemini + rules" src="https://img.shields.io/badge/AI-Gemini%20%2B%20rules-8E44AD?style=flat-square&logo=googlegemini&logoColor=white">
+  <img alt="tests: 21 passing" src="https://img.shields.io/badge/tests-21%20passing-2EA44F?style=flat-square">
+  <img alt="status: testnet · unaudited" src="https://img.shields.io/badge/status-testnet%20%C2%B7%20unaudited-E3A008?style=flat-square">
+  <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-3DA639?style=flat-square"></a>
+  <a href="https://whitedon.tech"><img alt="live demo: whitedon.tech" src="https://img.shields.io/badge/live%20demo-whitedon.tech-E9A05A?style=flat-square"></a>
+  <a href="https://github.com/mehmetali-edr/whitedon-stellar"><img alt="source: GitHub" src="https://img.shields.io/badge/source-GitHub-181717?style=flat-square&logo=github&logoColor=white"></a>
+</p>
+
 **Give once and see where every dollar went.** WhiteDon is a donation and zakat wallet on the
 Stellar testnet. Donations wait in a [Trustless Work](https://trustlesswork.com) milestone escrow.
 A supplier is paid only after three things happen. The organisation uploads the invoice and a

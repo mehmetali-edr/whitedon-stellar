@@ -92,7 +92,7 @@ export default function DonationAssistant() {
             <div className="bubble bot">Tell me what you care about and how much, or ask how WhiteDon keeps your gift safe.</div>
             {msgs.map((m, i) => (
               <div key={i} className={`bubble ${m.role} ${m.role === "bot" && m.error ? "err" : ""}`}>
-                <div>{m.text}</div>
+                <div dir="auto">{m.text}</div>
                 {m.role === "bot" && !m.error && !!m.txs?.length && address && <div style={{ margin: "6px 0" }}><BadgeStrip wallet={address} /></div>}
                 {m.role === "bot" && m.txs?.map((t) => (
                   <div key={t.hash} className="note">{metaById(t.id)?.title}: <TxLink sig={t.hash} label="Verify on Stellar" /></div>

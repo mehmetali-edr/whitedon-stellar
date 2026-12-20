@@ -8,6 +8,8 @@
 import { useEffect, useState } from "react";
 import { Asset, Horizon, Keypair, Memo, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { HORIZON, PASSPHRASE, TXAU, USDC, expert } from "@/lib/stellar";
+import { Buffer } from "buffer";
+import { consentMessage } from "@/lib/consent";
 
 type Keys = { donor: string; org: string; approver: string; releaseSigner: string; resolver: string; supplier: string };
 type Step = { label: string; tx?: string; who?: keyof Keys };
@@ -115,7 +117,9 @@ export default function RoleSandbox({ role, onRole }: { role: SandboxRole; onRol
         await hz.submitTransaction(tx);
       }
       setBusy("3/4 Getting test USDC for the donor…");
-      await post("/api/stellar/faucet", { address: p.donor });
+      const message = consentMessage("Get free test funds", p.donor, "Send test XLM, mock gold and test USDC to this wallet.");
+      const signature = Buffer.from(Keypair.fromSecret(keys.donor).sign(Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("Stellar Signed Message:\n" + message))))).toString("base64");
+      await post("/api/stellar/faucet", { address: p.donor, consent: { message, signature } });
       setBusy("4/4 The charity deploys its escrow…");
       const { unsignedXdr } = await post<{ unsignedXdr: string }>("/api/tw/sandbox", { org: p.org, approver: p.approver, releaseSigner: p.releaseSigner, resolver: p.resolver, supplier: p.supplier });
       const d = await post<{ txHash: string; contractId?: string; escrow?: { contractId?: string } }>("/api/tw/send", { signedXdr: signWith(unsignedXdr, keys.org) });
