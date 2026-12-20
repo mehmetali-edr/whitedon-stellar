@@ -272,6 +272,8 @@ a.wm-item { display: block; text-decoration: none; }
   .search-wrap .search { display: flex; padding: 8px 12px; }
 }
 
-/* WhiteDon mark (heartbeat W in an open ring) on a dark tile */
-.brand-mark { background: #1A1210 !important; box-shadow: 0 0 0 1px rgba(233, 118, 43, 0.25), 0 6px 18px rgba(233, 118, 43, 0.25) !important; }
-.brand-mark svg { stroke: #E9762B; }
+/* WhiteDon mark (two people forming a heart): light colours on light surfaces, warm light colours on dark ones */
+:root { --logo-l: #A9512C; --logo-r: #CC7B3F; --logo-hl: #AE5430; --logo-hr: #CF8040; }
+[data-theme="dark"], .side { --logo-l: #E09A55; --logo-r: #F1CB8A; --logo-hl: #E3A05A; --logo-hr: #EDC07A; }
+.brand-mark { background: none !important; box-shadow: none !important; width: auto !important; height: auto !important; }
+.brand-mark svg { stroke: none; display: block; }
