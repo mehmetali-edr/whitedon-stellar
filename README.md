@@ -17,6 +17,7 @@
   <img alt="status: testnet · unaudited" src="https://img.shields.io/badge/status-testnet%20%C2%B7%20unaudited-E3A008?style=flat-square">
   <a href="LICENSE"><img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-3DA639?style=flat-square"></a>
   <a href="https://whitedon.tech"><img alt="live demo: whitedon.tech" src="https://img.shields.io/badge/live%20demo-whitedon.tech-E9A05A?style=flat-square"></a>
+  <a href="https://www.youtube.com/watch?v=KhaTX6S85r0"><img alt="video: YouTube" src="https://img.shields.io/badge/video-YouTube-FF0000?style=flat-square&logo=youtube&logoColor=white"></a>
   <a href="https://github.com/mehmetali-edr/whitedon-stellar"><img alt="source: GitHub" src="https://img.shields.io/badge/source-GitHub-181717?style=flat-square&logo=github&logoColor=white"></a>
 </p>
 
@@ -36,7 +37,9 @@ into campaign escrows with a single signature.
 **Live demo:** https://whitedon.tech (testnet; mirror: https://whitedon-stellar.vercel.app). Recording guide, video script and
 Freighter setup: [docs/DEMO.md](docs/DEMO.md). Pitch screenshots: [docs/pitch](docs/pitch).
 
-**Demo video:** _coming soon_
+**Demo video (4 min):** https://www.youtube.com/watch?v=KhaTX6S85r0
+
+[![WhiteDon demo video](https://img.youtube.com/vi/KhaTX6S85r0/maxresdefault.jpg)](https://www.youtube.com/watch?v=KhaTX6S85r0)
 
 ### Try it in 3 steps, no setup
 

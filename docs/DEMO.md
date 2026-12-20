@@ -1,5 +1,7 @@
 # Demo: video script and recording setup
 
+**Watch the demo:** https://www.youtube.com/watch?v=KhaTX6S85r0
+
 Live site: https://whitedon.tech (Stellar testnet; also https://whitedon-stellar.vercel.app)
 
 ## Before recording
