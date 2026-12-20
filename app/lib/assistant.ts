@@ -60,7 +60,7 @@ async function progress(): Promise<Progress> {
 const need = (p: Progress, id: number) => Math.max(0, metaById(id)!.goalUsd - (p[id]?.raised ?? 0));
 
 function parseBudget(text: string) {
-  const m = text.replace(/,/g, "").match(/\$\s?(\d+(?:\.\d+)?)(k\b)?|(\d+(?:\.\d+)?)\s?(k\b|usd|usdc|dollars?|bucks)/i);
+  const m = text.replace(/,/g, "").match(/\$\s?(\d+(?:\.\d+)?)(k\b)?|(\d+(?:\.\d+)?)\s?(k\b|\$|usd|usdc|dollars?|bucks|dolar|doları|دولار)/i);
   if (!m) return null;
   let v = Number(m[1] ?? m[3]);
   if ((m[2] ?? m[4])?.toLowerCase() === "k") v *= 1000;

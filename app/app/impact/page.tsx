@@ -40,7 +40,7 @@ export default function Impact() {
         <div>
           <span className="eyebrow">Impact</span>
           <h1 style={{ fontSize: 30 }}>Where is every dollar?</h1>
-          <p className="muted" style={{ margin: "8px 0 0", maxWidth: 680 }}>Everything given through WhiteDon, what is still held in escrow, what was paid to suppliers and what was settled after a dispute. Each number links to Stellar.</p>
+          <p className="muted" style={{ margin: "8px 0 0", maxWidth: 680 }}>What was given, what waits in escrow, what was paid. Each number links to Stellar.</p>
         </div>
       </div>
       <PublicImpact />
@@ -48,7 +48,7 @@ export default function Impact() {
         <div>
           <span className="eyebrow">My donations</span>
           <h2 style={{ fontSize: 22 }}>Your gifts and zakat receipts</h2>
-          <p className="muted" style={{ margin: "6px 0 0", maxWidth: 680 }}>Your zakat receipts are read from the zakat contract and each campaign's progress from its escrow.</p>
+          <p className="muted" style={{ margin: "6px 0 0", maxWidth: 680 }}>Read from Stellar.</p>
         </div>
       </div>
       {!address ? (
