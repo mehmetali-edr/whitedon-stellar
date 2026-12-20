@@ -36,7 +36,7 @@ into campaign escrows with a single signature.
 **Live demo:** https://whitedon.tech (testnet; mirror: https://whitedon-stellar.vercel.app). Recording guide, video script and
 Freighter setup: [docs/DEMO.md](docs/DEMO.md). Pitch screenshots: [docs/pitch](docs/pitch).
 
-**Demo video:** _link added after recording (Dec 19)_
+**Demo video:** _coming soon_
 
 ### Try it in 3 steps, no setup
 
@@ -88,12 +88,25 @@ The menu, from top to bottom:
 - **Campaigns.** Each campaign page shows its escrow, its milestones, its evidence and the
   donate box. A new wallet gets "Get test USDC" right on the card: one signature for the
   trustline, then the faucet.
+- **Search.** The search box in the header finds campaigns by title, cause and everyday words in
+  English, Turkish and Arabic: "deprem" or "زلزال" finds the earthquake campaign, "kitap" the
+  village library. Enter opens the best match. It works the same on mobile.
 - **Donation assistant** (home, campaign and zakat pages). It turns "I want to give $100 where it is
   needed most" into a split across campaigns, and it answers short questions.
+  - It answers in the donor's language: English, Turkish or Arabic (right-to-left).
+  - It reads budgets written in many ways, such as "100$ for the earthquake and children".
   - In zakat mode it picks only zakat-eligible campaigns and sends the user to the zakat wallet.
   - Each gift is still signed in the donor's own wallet.
-  - With `GEMINI_API_KEY` set, Gemini writes the split. Without it, fixed rules do, and the label
-    says "Answered by fixed rules (AI is off)".
+  - With `GEMINI_API_KEY` set, Gemini writes the split and the label says "Answered by AI (model)".
+    If Gemini is slow, fixed rules answer and the label says "AI is busy right now · answered by
+    fixed rules". Without a key the label says "Answered by fixed rules (AI is off)".
+- **Your wallet, every step.** Donating, "Get test USDC", pledging and shipping goods, zakat,
+  purchase orders and approvals all open the donor's or role holder's wallet and ask for a
+  signature. The server rejects a request that is not signed by that wallet. When you donate, the
+  wallet may show a contract notice: that is the campaign's Trustless Work escrow, public on
+  stellar.expert.
+- **My donations (`/impact`).** A gift shows up right after you donate, before the chain read catches
+  up. Goods you pledged are listed under "Your goods". Every gift and zakat payment has a PDF receipt.
 - **My badges (`/badges`).** Badges are worked out from the wallet's own gifts on Stellar, so
   there is no token to buy, sell or move. There is one badge per cause, plus Zakat and Goods
   badges, at Bronze, Silver or Gold level.
